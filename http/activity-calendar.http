@@ -10,6 +10,20 @@ Authorization: Bearer {{accessToken}}
 GET {{baseUrl}}/api/v1/activity?year=2026
 Authorization: Bearer {{accessToken}}
 
+### 창세기 1장 마지막 절로 읽기 위치 저장
+PUT {{baseUrl}}/api/v1/reading/progress
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{"version":"KOR1910","bookCode":"GEN","chapter":1,"lastVerse":31,"completed":false,"timezone":"Asia/Seoul"}
+
+### 창세기 1장 전체 읽음을 직접 확정한 뒤 날짜별 이력과 활동에서 완독 확인
+PUT {{baseUrl}}/api/v1/reading/progress
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{"version":"KOR1910","bookCode":"GEN","chapter":1,"lastVerse":31,"completed":true,"timezone":"Asia/Seoul"}
+
 ### 잘못된 읽기 절 범위: INVALID_REQUEST 400, 기존 기록 유지
 PUT {{baseUrl}}/api/v1/reading/progress
 Authorization: Bearer {{accessToken}}

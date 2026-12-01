@@ -28,7 +28,7 @@ Coordinator/Backend Foundation 단일 작성. 최신 main에서 시작하고 미
 - Docker daemon이 꺼져 있어 로컬 이미지는 빌드하지 않았으며 CI의 container-build로 확인 예정
 - 기존 #133과 이번 브랜치의 기반 커밋 트리 차이가 없어 선행 변경 누락 없음
 
-운영 설정과 미완료 출시 항목: [구매 검증 가이드](../store-purchase-verification.ko.md).
+운영 설정과 미완료 출시 항목: [구매 검증 가이드](../operations/store-purchase-verification.ko.md).
 
 
 ## 2026-09-28 main 충돌 해결 검증

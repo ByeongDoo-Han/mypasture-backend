@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: server-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # main runs may be deploying; cancelling one mid-migration would leave staging half-updated.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   release-source:
@@ -75,7 +76,7 @@ jobs:
             echo "run_terraform=$(jq -r '(.terraform_roots | length) > 0' selection.json)"
             echo "terraform_roots=$(jq -c '.terraform_roots' selection.json)"
           } >> "$GITHUB_OUTPUT"
-      - name: Preserve selection for deployment gate
+      - name: Preserve selection for review
         uses: actions/upload-artifact@v4
         with:
           name: affected-checks
@@ -243,3 +244,28 @@ jobs:
 
       - name: Validate configuration
         run: terraform validate
+
+  deploy-staging:
+    name: deploy-staging
+    needs:
+      - changes
+      - server-ci
+      - postgres-auth
+      - container-build
+      - terraform-validation
+    # Deploy the exact main commit this run verified, only when server runtime changed.
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.changes.result == 'success' &&
+      needs.server-ci.result == 'success' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
+      fromJSON(needs.changes.outputs.selection).runtime
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-gcp.yml
+    with:
+      environment: staging

@@ -284,7 +284,10 @@ GitHub의 `staging`, `prod` Environment에 다음 variables를 등록합니다.
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | 배포 service account email |
 | `API_HEALTH_URL` | 배포 후 검사할 HTTPS API 주소 |
 
-`Deploy Server to GCP` workflow는 `Server CI`가 `main` push를 성공 처리한 경우 staging에 자동 배포합니다.
+`main` push의 `Server CI`는 모든 검사가 통과하고 변경 선택 결과의 `runtime`이 참이면 같은 실행 안에서
+`Deploy Server to GCP` workflow를 호출해 staging에 자동 배포합니다. 같은 실행에서 호출하므로 OIDC token의 ref가
+`refs/heads/main`이 되고, CI가 검증한 commit SHA를 그대로 배포합니다. `workflow_run`은 기본 branch(`dev`)에서 실행되어
+WIF 조건을 통과하지 못하므로 사용하지 않습니다. `main`의 CI 실행은 배포 도중 취소되지 않도록 다음 push가 와도 이어서 실행합니다.
 production은 `main`에서 수동 실행하며 `prod` GitHub Environment에는 required reviewer를 설정합니다.
 
 워크플로는 Linux amd64 이미지를 commit SHA로 build하고 digest로 고정한 뒤 다음 순서를 지킵니다.

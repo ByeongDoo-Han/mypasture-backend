@@ -7,8 +7,6 @@ locals {
       AI_PRIVACY_HASH_SECRET         = "ai-privacy-hash-secret"
       EMAIL_VERIFICATION_HMAC_SECRET = "email-verification-hmac-secret"
     },
-    # Wiring a pepper into an environment that never had one changes every coupon code hash.
-    var.coupon_code_pepper_enabled ? { COUPON_CODE_PEPPER = "coupon-code-pepper" } : {},
     local.smtp_enabled ? {
       SMTP_USERNAME = "smtp-username"
       SMTP_PASSWORD = "smtp-password"
@@ -35,7 +33,6 @@ locals {
     toset(values(local.api_secret_env)),
     toset(values(local.migration_secret_env)),
     toset([
-      "coupon-code-pepper",
       "redis-ca-certificate",
       "redis-server-certificate",
       "redis-server-key",

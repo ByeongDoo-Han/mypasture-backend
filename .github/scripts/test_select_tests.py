@@ -36,6 +36,13 @@ class SelectTestsTests(unittest.TestCase):
         self.assertIn("*ReadingActivityIntegrationTests", result["unit"])
         self.assertNotIn("*", result["unit"])
 
+    def test_deleted_domain_does_not_require_a_test_suite(self):
+        gone = ["src/main/kotlin/com/example/mypasture/removed_feature/Gone.kt",
+                "src/test/kotlin/com/example/mypasture/removed_feature/GoneTests.kt"]
+        result = select(gone, deleted=frozenset(gone))
+        self.assertNotIn("com.example.mypasture.removed_feature.*", result["unit"])
+        self.assertTrue(result["runtime"])
+
     def test_single_terraform_root_skips_other_roots(self):
         result = select(["infra/terraform/environments/staging/main.tf"])
         self.assertEqual(result["terraform_roots"], ["environments/staging"])

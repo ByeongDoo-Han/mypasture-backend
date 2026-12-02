@@ -459,8 +459,3 @@ variable "api_extra_secret_environment" {
   default     = {}
 }
 
-variable "coupon_code_pepper_enabled" {
-  description = "Pass the coupon-code-pepper secret as COUPON_CODE_PEPPER. Turning this on for an environment that ran without it invalidates already issued coupon codes."
-  type        = bool
-  default     = true
-}

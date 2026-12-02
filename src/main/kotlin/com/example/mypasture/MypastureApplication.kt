@@ -5,7 +5,6 @@ import com.example.mypasture.config.AdminEmailLoginProperties
 import com.example.mypasture.config.AuthSecurityProperties
 import com.example.mypasture.config.BibleProperties
 import com.example.mypasture.config.CorsProperties
-import com.example.mypasture.config.CouponProperties
 import com.example.mypasture.config.DailyWordProperties
 import com.example.mypasture.config.EmailVerificationProperties
 import com.example.mypasture.config.FirebaseProperties
@@ -31,7 +30,6 @@ import kotlin.system.exitProcess
     AuthSecurityProperties::class,
     BibleProperties::class,
     CorsProperties::class,
-    CouponProperties::class,
     DailyWordProperties::class,
     EmailVerificationProperties::class,
     FirebaseProperties::class,

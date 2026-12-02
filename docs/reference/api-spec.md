@@ -1776,17 +1776,9 @@ PATCH /api/v1/admin/moderation/reports/{reportId}
 
 ### 16.3 무료 이벤트 꾸미기 보상
 
-Status: `IMPLEMENTED`
+Status: `REMOVED` (#271)
 
-```http
-POST /api/v1/coupons/redeem
-GET  /api/v1/coupons/rewards
-GET  /api/v1/admin/coupon-campaigns?page=0&size=20
-POST /api/v1/admin/coupon-campaigns
-POST /api/v1/admin/coupon-campaigns/{campaignId}/deactivate
-```
-
-자체 코드는 `PASTURE_DECORATION_ITEM`만 지급하며 구독 등급, AI 한도, 유료 기능을 변경하지 않습니다.
+쿠폰 등록·보상 조회·관리자 캠페인 API를 제거했습니다. 이미 지급된 꾸미기 아이템과 `coupon_*` 테이블 데이터는 유지됩니다.
 
 ### 16.4 소셜 제공자 준비 상태
 

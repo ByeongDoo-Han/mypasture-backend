@@ -22,4 +22,4 @@
 
 ## 보상
 
-- [이벤트 꾸미기 보상 코드 정책](premium-ai-coupon-policy.ko.md)
+- [이벤트 꾸미기 보상 코드 정책 (제거됨)](premium-ai-coupon-policy.ko.md)

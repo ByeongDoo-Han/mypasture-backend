@@ -64,8 +64,10 @@ jobs:
               exit 1
             fi
             git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed-paths.txt"
+            git diff --name-only --diff-filter=D "$base" HEAD > "$RUNNER_TEMP/deleted-paths.txt"
             test -s "$RUNNER_TEMP/changed-paths.txt"
-            python3 .github/scripts/select_tests.py --paths-file "$RUNNER_TEMP/changed-paths.txt" > selection.json
+            python3 .github/scripts/select_tests.py --paths-file "$RUNNER_TEMP/changed-paths.txt" \
+              --deleted-file "$RUNNER_TEMP/deleted-paths.txt" > selection.json
           fi
           cat selection.json >> "$GITHUB_STEP_SUMMARY"
           {

@@ -335,5 +335,4 @@ expand/contract 방식으로 작성해야 합니다. migration 자체가 실패�
 - 모듈이 직접 만들지 않는 API 설정(Kakao 웹 로그인, 광고 단위 ID, 이메일 인증 플래그 등)은 `api_extra_environment`,
   이미 존재하는 Secret을 API에 연결할 때는 `api_extra_secret_environment`(env 이름 → Secret ID)로 `terraform.tfvars`에 둡니다.
   Cloud Run 설정을 gcloud로 직접 바꾸면 다음 apply에서 되돌아가므로 같은 값을 tfvars에도 반영합니다.
-- staging은 `COUPON_CODE_PEPPER` 없이 운영되어 왔으므로 `coupon_code_pepper_enabled = false`입니다. 켜면 기존 쿠폰 코드 해시가 모두 달라집니다.
 - 실제 tfvars는 Git에 올리지 않습니다. apply 전에는 `terraform plan -detailed-exitcode`로 예상 밖 변경이 없는지 먼저 확인합니다.

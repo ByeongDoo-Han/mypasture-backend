@@ -440,3 +440,22 @@ variable "budget_currency_code" {
   type        = string
   default     = "USD"
 }
+
+variable "database_max_connections" {
+  description = "Optional max_connections flag. Shared-core tiers default to too few connections for API, worker and jobs pools."
+  type        = number
+  default     = null
+}
+
+variable "api_extra_environment" {
+  description = "Additional plain API environment values (for example web OAuth redirect and ad unit IDs). Module-managed names take precedence."
+  type        = map(string)
+  default     = {}
+}
+
+variable "api_extra_secret_environment" {
+  description = "Additional API environment names mapped to existing Secret Manager secret IDs the runtime account can read."
+  type        = map(string)
+  default     = {}
+}
+

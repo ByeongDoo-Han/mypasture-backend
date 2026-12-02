@@ -13,6 +13,14 @@ resource "google_sql_database_instance" "main" {
     disk_size         = var.database_disk_size_gb
     disk_autoresize   = true
 
+    dynamic "database_flags" {
+      for_each = var.database_max_connections == null ? [] : [var.database_max_connections]
+      content {
+        name  = "max_connections"
+        value = tostring(database_flags.value)
+      }
+    }
+
     backup_configuration {
       enabled                        = true
       point_in_time_recovery_enabled = true

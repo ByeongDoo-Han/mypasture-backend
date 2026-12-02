@@ -56,7 +56,7 @@ locals {
     },
   )
 
-  api_environment = merge({
+  api_environment = merge(var.api_extra_environment, {
     # API 전용 secret을 쓸 때 공통 빈 SMTP 값과 중복된 env 이름을 만들지 않습니다.
     for name, value in local.common_environment : name => value
     if !var.admin_email_login_enabled || !contains(["SMTP_USERNAME", "SMTP_PASSWORD"], name)
@@ -181,6 +181,19 @@ resource "google_cloud_run_v2_service" "api" {
           value_source {
             secret_key_ref {
               secret  = google_secret_manager_secret.runtime[env.value].secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+
+      dynamic "env" {
+        for_each = var.api_extra_secret_environment
+        content {
+          name = env.key
+          value_source {
+            secret_key_ref {
+              secret  = env.value
               version = "latest"
             }
           }

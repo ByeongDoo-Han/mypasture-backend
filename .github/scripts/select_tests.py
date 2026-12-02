@@ -27,7 +27,7 @@ ADJACENT_TESTS = {
     "reading": ["*ReadingActivityIntegrationTests", "*ActivityCalendarControllerTests"],
     "attendance": ["*MvpDailyFlowTests", "*QuietTimeControllerTests"],
 }
-TERRAFORM_ROOTS = ("bootstrap/state", "bootstrap/github-actions", "environments/staging", "environments/prod")
+TERRAFORM_ROOTS = ("bootstrap/state", "bootstrap/github-actions", "environments/staging", "environments/prod", "environments/cost-report")
 
 
 def select(paths: list[str], force_full: bool = False) -> dict:

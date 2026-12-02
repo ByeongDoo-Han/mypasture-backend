@@ -209,3 +209,21 @@ variable "kakao_app_ids" {
   type    = string
   default = ""
 }
+
+variable "api_extra_environment" {
+  description = "Additional plain API environment values (for example web OAuth redirect and ad unit IDs). Secret-like values stay in terraform.tfvars, not in code."
+  type        = map(string)
+  default     = {}
+}
+
+variable "api_extra_secret_environment" {
+  description = "Additional API environment names mapped to existing Secret Manager secret IDs the runtime account can read."
+  type        = map(string)
+  default     = {}
+}
+
+variable "coupon_code_pepper_enabled" {
+  description = "Staging ran without COUPON_CODE_PEPPER; enabling it rotates the coupon hash key."
+  type        = bool
+  default     = false
+}

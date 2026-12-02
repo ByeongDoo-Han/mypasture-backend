@@ -446,3 +446,21 @@ variable "database_max_connections" {
   type        = number
   default     = null
 }
+
+variable "api_extra_environment" {
+  description = "Additional plain API environment values (for example web OAuth redirect and ad unit IDs). Module-managed names take precedence."
+  type        = map(string)
+  default     = {}
+}
+
+variable "api_extra_secret_environment" {
+  description = "Additional API environment names mapped to existing Secret Manager secret IDs the runtime account can read."
+  type        = map(string)
+  default     = {}
+}
+
+variable "coupon_code_pepper_enabled" {
+  description = "Pass the coupon-code-pepper secret as COUPON_CODE_PEPPER. Turning this on for an environment that ran without it invalidates already issued coupon codes."
+  type        = bool
+  default     = true
+}

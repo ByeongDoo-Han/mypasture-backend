@@ -440,3 +440,9 @@ variable "budget_currency_code" {
   type        = string
   default     = "USD"
 }
+
+variable "database_max_connections" {
+  description = "Optional max_connections flag. Shared-core tiers default to too few connections for API, worker and jobs pools."
+  type        = number
+  default     = null
+}

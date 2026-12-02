@@ -55,6 +55,24 @@ resource "google_artifact_registry_repository" "backend" {
     }
   }
 
+  # Every deploy pushes a SHA tag; keep the latest 10 for rollback and delete older images after 30 days.
+  cleanup_policies {
+    id     = "delete-old-images"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "2592000s"
+    }
+  }
+
+  cleanup_policies {
+    id     = "keep-recent-images"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 10
+    }
+  }
+
   depends_on = [google_project_service.required]
 }
 
@@ -71,6 +89,24 @@ resource "google_artifact_registry_repository" "admin" {
     condition {
       tag_state  = "UNTAGGED"
       older_than = "2592000s"
+    }
+  }
+
+  # Every deploy pushes a SHA tag; keep the latest 10 for rollback and delete older images after 30 days.
+  cleanup_policies {
+    id     = "delete-old-images"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "2592000s"
+    }
+  }
+
+  cleanup_policies {
+    id     = "keep-recent-images"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 10
     }
   }
 

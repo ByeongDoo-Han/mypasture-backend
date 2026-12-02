@@ -15,7 +15,8 @@ module "platform" {
   deploy_services                    = var.deploy_services
   enable_external_load_balancer      = var.enable_external_load_balancer
   api_domain                         = var.api_domain
-  database_tier                      = "db-custom-1-3840"
+  database_tier                      = "db-g1-small"
+  database_max_connections           = 60
   database_edition                   = "ENTERPRISE"
   database_availability_type         = "ZONAL"
   database_deletion_protection       = false

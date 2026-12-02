@@ -131,13 +131,13 @@ class AchievementControllerTests(
 
     @Test fun `장 열람은 업적을 주지 않고 읽기 API의 첫 완독만 원자적으로 지급한다`() {
         val user = newUser(); val token = jwt.issueAccessToken(user).accessToken
-        fun record(verse: Int) = mvc.put("/api/v1/reading/progress") {
+        fun record(verse: Int, completed: Boolean = false) = mvc.put("/api/v1/reading/progress") {
             header("Authorization", "Bearer $token"); contentType = MediaType.APPLICATION_JSON
-            content = """{"version":"KOR1910","bookCode":"GEN","chapter":1,"lastVerse":$verse,"timezone":"Asia/Seoul"}"""
+            content = """{"version":"KOR1910","bookCode":"GEN","chapter":1,"lastVerse":$verse,"completed":$completed,"timezone":"Asia/Seoul"}"""
         }.andExpect { status { isOk() } }
-        record(1)
+        record(1); record(2)
         assertEquals(0, service.summary(user.id).earnedCount)
-        record(2); record(1); record(2)
+        record(2, completed = true); record(1); record(2, completed = true)
         assertEquals(listOf("FIRST_CHAPTER"), awards.findAllByUser_Id(user.id).map { it.achievementCode })
         assertEquals(1, service.summary(user.id).items.single { it.code == "READ_DAYS_7" }.progress)
     }

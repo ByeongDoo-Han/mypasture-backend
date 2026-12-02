@@ -66,8 +66,16 @@ class ReadingActivityIntegrationTests(
         repeat(2) { record(token, lastVerse = 1) }
         expectToday(token, chaptersRead = 1, chaptersCompleted = 0)
 
-        // GEN 1 테스트 본문의 마지막 절은 2절이며 API가 완독 여부를 정규화합니다.
+        // GEN 1 테스트 본문의 마지막 절로 위치를 옮겨도 완독 집계는 0입니다.
         record(token, lastVerse = 2)
+        expectToday(token, chaptersRead = 1, chaptersCompleted = 0)
+        mvc.get("/api/v1/reading/progress") { header("Authorization", "Bearer $token") }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[0].lastVerse") { value(2) }
+                jsonPath("$[0].completed") { value(false) }
+            }
+        repeat(2) { record(token, lastVerse = 2, completed = true) }
         record(token, lastVerse = 1)
         expectToday(token, chaptersRead = 1, chaptersCompleted = 1)
         mvc.get("/api/v1/reading/history?from=2026-10-01&to=2026-10-01") {
@@ -84,6 +92,26 @@ class ReadingActivityIntegrationTests(
                 .andExpect { status { isOk() }; jsonPath("$.date") { value("2026-10-01") } }
         }
         expectToday(token, chaptersRead = 1, chaptersCompleted = 1, visited = true)
+    }
+
+    @Test
+    fun `이전 날짜의 누적 완독과 오늘의 완독을 독립적으로 저장한다`() {
+        val token = tokenFor("Reader on two dates")
+        record(token, lastVerse = 2, completed = true, timezone = "Pacific/Honolulu")
+        record(token, lastVerse = 2)
+        expectToday(token, chaptersRead = 1, chaptersCompleted = 0)
+        mvc.get("/api/v1/reading/history?from=2026-09-30&to=2026-10-01") {
+            header("Authorization", "Bearer $token")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].readOn") { value("2026-10-01") }
+            jsonPath("$[0].completed") { value(false) }
+            jsonPath("$[1].readOn") { value("2026-09-30") }
+            jsonPath("$[1].completed") { value(true) }
+        }
+        record(token, lastVerse = 2, completed = true)
+        expectToday(token, chaptersRead = 1, chaptersCompleted = 1)
     }
 
     @Test
@@ -163,7 +191,8 @@ class ReadingActivityIntegrationTests(
                 pool.submit {
                     ready.countDown()
                     check(start.await(20, TimeUnit.SECONDS)) { "Concurrent reads did not start" }
-                    record(token, lastVerse = if (includeCompletion && index == 0) 2 else 1)
+                    val completed = includeCompletion && index == 0
+                    record(token, lastVerse = if (completed) 2 else 1, completed = completed)
                 }
             }
             check(ready.await(20, TimeUnit.SECONDS)) { "Concurrent readers were not ready" }
@@ -175,11 +204,11 @@ class ReadingActivityIntegrationTests(
         }
     }
 
-    private fun record(token: String, lastVerse: Int) {
+    private fun record(token: String, lastVerse: Int, completed: Boolean = false, timezone: String = "Asia/Seoul") {
         mvc.put("/api/v1/reading/progress") {
             header("Authorization", "Bearer $token")
             contentType = MediaType.APPLICATION_JSON
-            content = """{"version":"KOR1910","bookCode":"GEN","chapter":1,"lastVerse":$lastVerse,"completed":false,"timezone":"Asia/Seoul"}"""
+            content = """{"version":"KOR1910","bookCode":"GEN","chapter":1,"lastVerse":$lastVerse,"completed":$completed,"timezone":"$timezone"}"""
         }.andExpect { status { isOk() } }
     }
 

@@ -29,21 +29,20 @@ class ReadingService(
     fun record(userId: UUID, version: String, bookCode: String, chapter: Int, lastVerse: Int, completed: Boolean, timezone: String): BibleReadingStateEntity {
         val source = bibleReaderService.getChapter(version, bookCode, chapter)
         require(source.verses.any { it.verse == lastVerse }) { "Last verse is outside the chapter." }
-        val normalizedCompleted = completed || lastVerse == source.verses.maxOf { it.verse }
         // 같은 사용자의 여러 기기 요청을 직렬화해 최초 저장 충돌과 완독 상태 유실을 막습니다.
         checkNotNull(users.findActiveByIdForUpdate(userId)) { "Active user is required" }
         val now = Instant.now(clock)
         val existingState = stateRepository.findByUserIdAndBibleVersionAndBookCodeAndChapter(userId, source.version, source.book.code, chapter)
-        val completedNewChapter = normalizedCompleted && existingState?.completed != true
+        val completedNewChapter = completed && existingState?.completed != true
         val state = existingState
-            ?: BibleReadingStateEntity(userId = userId, bibleVersion = source.version, bookCode = source.book.code, chapter = chapter, lastVerse = lastVerse, completed = normalizedCompleted, lastReadAt = now)
-        state.record(lastVerse, normalizedCompleted, now)
+            ?: BibleReadingStateEntity(userId = userId, bibleVersion = source.version, bookCode = source.book.code, chapter = chapter, lastVerse = lastVerse, completed = completed, lastReadAt = now)
+        state.record(lastVerse, completed, now)
         val readOn = LocalDate.ofInstant(now, ZoneId.of(timezone))
         val existingHistory = historyRepository.findByUserIdAndBibleVersionAndBookCodeAndChapterAndReadOn(userId, source.version, source.book.code, chapter, readOn)
-        val completedOnNewDay = normalizedCompleted && existingHistory?.completed != true
+        val completedOnNewDay = completed && existingHistory?.completed != true
         val history = existingHistory
-            ?: BibleReadingHistoryEntity(userId = userId, bibleVersion = source.version, bookCode = source.book.code, chapter = chapter, readOn = readOn, lastVerse = lastVerse, completed = normalizedCompleted, updatedAt = now)
-        history.record(lastVerse, normalizedCompleted, now)
+            ?: BibleReadingHistoryEntity(userId = userId, bibleVersion = source.version, bookCode = source.book.code, chapter = chapter, readOn = readOn, lastVerse = lastVerse, completed = completed, updatedAt = now)
+        history.record(lastVerse, completed, now)
         historyRepository.save(history)
         val saved = stateRepository.save(state)
         if (completedNewChapter || completedOnNewDay) achievements.recordProgress(userId)

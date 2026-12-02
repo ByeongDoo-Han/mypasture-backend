@@ -7,6 +7,7 @@
 - `modules/platform`: 네트워크, Cloud SQL, Docker Redis VM, Secret Manager, API/worker/Admin Cloud Run, IAP, HTTPS LB, 모니터링
 - `environments/staging`: 비용을 낮춘 검증 환경
 - `environments/prod`: HA 데이터 계층과 외부 HTTPS Load Balancer를 사용하는 운영 환경
+- `environments/cost-report`: 매일 GCP 비용을 Slack으로 보내는 billing export·Scheduler·Cloud Run Job ([운영 문서](../../docs/operations/gcp-cost-report.ko.md))
 
 실제 비밀번호와 API 키는 `.tfvars`나 Terraform resource에 넣지 않습니다. 자세한 최초 구축 및 배포 순서는
 [`docs/operations/gcp-terraform-deployment.ko.md`](../../docs/operations/gcp-terraform-deployment.ko.md)를 따릅니다.

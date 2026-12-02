@@ -39,6 +39,11 @@ class SelectTestsTests(unittest.TestCase):
     def test_single_terraform_root_skips_other_roots(self):
         result = select(["infra/terraform/environments/staging/main.tf"])
         self.assertEqual(result["terraform_roots"], ["environments/staging"])
+
+    def test_cost_report_script_validates_only_its_root(self):
+        result = select(["infra/terraform/environments/cost-report/report.py"])
+        self.assertEqual(result["terraform_roots"], ["environments/cost-report"])
+        self.assertFalse(result["runtime"])
         self.assertEqual(result["unit"], [])
 
     def test_single_test_file_runs_only_that_test(self):

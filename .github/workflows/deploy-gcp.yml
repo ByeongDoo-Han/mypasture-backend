@@ -1,13 +1,14 @@
 name: Deploy Server to GCP
 
 on:
-  workflow_run:
-    workflows:
-      - Server CI
-    branches:
-      - main
-    types:
-      - completed
+  # Server CI calls this from the main push run after every check passes. Running inside that
+  # run keeps the OIDC ref at refs/heads/main; workflow_run would run from the default branch (dev).
+  workflow_call:
+    inputs:
+      environment:
+        description: Deployment environment
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       environment:
@@ -20,58 +21,24 @@ on:
 
 permissions:
   contents: read
-  actions: read
   id-token: write
 
-concurrency:
-  group: gcp-deploy-${{ github.event_name == 'workflow_run' && 'staging' || inputs.environment }}
-  cancel-in-progress: false
-
 jobs:
-  preflight:
-    name: Check whether server runtime changed
-    if: >-
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
-    outputs:
-      deploy: ${{ steps.gate.outputs.deploy }}
-    steps:
-      - name: Load CI selection
-        if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@v4
-        with:
-          name: affected-checks
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
-          path: selection
-      - name: Gate automatic deployment on runtime changes
-        id: gate
-        run: |
-          if [[ "${{ github.event_name }}" == workflow_dispatch ]]; then
-            echo 'deploy=true' >> "$GITHUB_OUTPUT"
-          else
-            test -f selection/selection.json
-            echo "deploy=$(jq -r '.runtime' selection/selection.json)" >> "$GITHUB_OUTPUT"
-          fi
-
   deploy:
-    name: deploy-${{ github.event_name == 'workflow_run' && 'staging' || inputs.environment }}
-    needs: preflight
+    name: deploy-${{ inputs.environment }}
     if: >-
-      needs.preflight.outputs.deploy == 'true' &&
-      ((github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+      github.ref == 'refs/heads/main' &&
+      (inputs.environment == 'staging' || inputs.environment == 'prod') &&
+      (github.event_name == 'workflow_dispatch' || inputs.environment == 'staging')
+    concurrency:
+      group: gcp-deploy-${{ inputs.environment }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: ${{ github.event_name == 'workflow_run' && 'staging' || inputs.environment }}
+    environment: ${{ inputs.environment }}
     env:
-      DEPLOY_ENVIRONMENT: ${{ github.event_name == 'workflow_run' && 'staging' || inputs.environment }}
-      DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+      DEPLOY_SHA: ${{ github.sha }}
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       REGION: ${{ vars.GCP_REGION }}
       REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}

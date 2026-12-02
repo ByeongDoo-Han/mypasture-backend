@@ -222,8 +222,3 @@ variable "api_extra_secret_environment" {
   default     = {}
 }
 
-variable "coupon_code_pepper_enabled" {
-  description = "Staging ran without COUPON_CODE_PEPPER; enabling it rotates the coupon hash key."
-  type        = bool
-  default     = false
-}

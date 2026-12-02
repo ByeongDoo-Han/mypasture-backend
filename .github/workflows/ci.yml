@@ -245,6 +245,10 @@ jobs:
       - name: Validate configuration
         run: terraform validate
 
+      - name: Test cost report script
+        if: matrix.root == 'environments/cost-report'
+        run: python3 -m unittest -v test_report
+
   deploy-staging:
     name: deploy-staging
     needs:

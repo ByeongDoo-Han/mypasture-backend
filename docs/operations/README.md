@@ -8,6 +8,7 @@
 - [서버 환경 설정](environment.md)
 - [GCP Terraform 배포 가이드](gcp-terraform-deployment.ko.md)
 - [Admin Cloud Run 인프라 운영](admin-cloud-run-operations.ko.md)
+- [GCP 일일 비용 Slack 리포트](gcp-cost-report.ko.md)
 - [관리자 이메일 코드 로그인](admin-email-login.md)
 - [개인정보·동의 운영 가이드](privacy-policy-operations.ko.md)
 

@@ -222,3 +222,15 @@ variable "api_extra_secret_environment" {
   default     = {}
 }
 
+
+variable "worker_on_vm" {
+  description = "Run the worker on the Redis VM instead of Cloud Run."
+  type        = bool
+  default     = false
+}
+
+variable "deploy_service_account_email" {
+  description = "GitHub deploy service account allowed to roll the worker VM image."
+  type        = string
+  default     = ""
+}

@@ -119,10 +119,20 @@ resource "google_compute_instance" "redis" {
     scopes = ["cloud-platform"]
   }
 
-  metadata = {
-    enable-oslogin         = "TRUE"
-    block-project-ssh-keys = "TRUE"
-  }
+  metadata = merge(
+    {
+      enable-oslogin         = "TRUE"
+      block-project-ssh-keys = "TRUE"
+    },
+    local.worker_vm_enabled ? {
+      enable-guest-attributes = "TRUE"
+      user-data               = local.worker_vm_user_data
+      # Initial image only; the deploy workflow owns later values (ignored below).
+      worker-image   = var.container_image
+      worker-env     = join("\n", [for name, value in local.worker_vm_environment : "${name}=${value}"])
+      worker-secrets = join("\n", [for name, id in local.worker_vm_secret_env : "${name}=${id}"])
+    } : {},
+  )
 
   metadata_startup_script = <<-EOT
     #!/bin/bash
@@ -231,7 +241,7 @@ resource "google_compute_instance" "redis" {
   # Redis AOF data is stored on the boot disk. Avoid replacing the VM for script-only changes.
   lifecycle {
     prevent_destroy = true
-    ignore_changes  = [metadata_startup_script]
+    ignore_changes  = [metadata_startup_script, metadata["worker-image"]]
   }
 
   shielded_instance_config {

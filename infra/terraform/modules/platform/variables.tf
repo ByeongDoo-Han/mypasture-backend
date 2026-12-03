@@ -459,3 +459,26 @@ variable "api_extra_secret_environment" {
   default     = {}
 }
 
+
+variable "worker_on_vm" {
+  description = "Run the background worker as a container on the Redis VM instead of an always-on Cloud Run service."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.worker_on_vm || !var.firebase_enabled
+    error_message = "worker_on_vm does not mount the Firebase credentials file yet; keep firebase_enabled false or extend worker_vm.tf."
+  }
+}
+
+variable "worker_vm_memory_mb" {
+  description = "Memory limit for the worker container on the Redis VM. Leave room for Redis maxmemory and the OS."
+  type        = number
+  default     = 1000
+}
+
+variable "deploy_service_account_email" {
+  description = "GitHub deploy service account that may update the worker VM image metadata."
+  type        = string
+  default     = ""
+}

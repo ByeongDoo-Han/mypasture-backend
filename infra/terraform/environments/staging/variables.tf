@@ -234,3 +234,15 @@ variable "deploy_service_account_email" {
   type        = string
   default     = ""
 }
+
+variable "edge_proxy_enabled" {
+  description = "Serve the API through the Cloudflare Worker edge proxy."
+  type        = bool
+  default     = false
+}
+
+variable "edge_origin_enforced" {
+  description = "Reject API requests that bypass the Cloudflare Worker."
+  type        = bool
+  default     = false
+}

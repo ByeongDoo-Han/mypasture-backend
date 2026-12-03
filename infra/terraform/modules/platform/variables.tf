@@ -482,3 +482,15 @@ variable "deploy_service_account_email" {
   type        = string
   default     = ""
 }
+
+variable "edge_proxy_enabled" {
+  description = "Serve the API through the Cloudflare Worker edge proxy: public run.app ingress plus the shared origin secret."
+  type        = bool
+  default     = false
+}
+
+variable "edge_origin_enforced" {
+  description = "Reject API requests that lack the Cloudflare Worker origin header. Turn on only after DNS points at the Worker."
+  type        = bool
+  default     = false
+}

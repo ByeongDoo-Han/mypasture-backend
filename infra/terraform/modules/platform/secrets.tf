@@ -22,6 +22,8 @@ locals {
       SMTP_USERNAME                 = "smtp-username"
       SMTP_PASSWORD                 = "smtp-password"
     } : {},
+    # Shared with the Cloudflare Worker; the version is added out of band so it never enters state.
+    var.edge_proxy_enabled ? { EDGE_ORIGIN_SECRET = "edge-origin-secret" } : {},
   )
 
   migration_secret_env = merge(local.required_secret_env, {

@@ -53,6 +53,12 @@ class SelectTestsTests(unittest.TestCase):
         self.assertFalse(result["runtime"])
         self.assertEqual(result["unit"], [])
 
+    def test_cloudflare_edge_runs_only_edge_tests(self):
+        result = select(["infra/cloudflare/api-edge/src/index.js"])
+        self.assertTrue(result["edge"])
+        self.assertEqual(result["unit"], [])
+        self.assertFalse(result["runtime"])
+
     def test_single_test_file_runs_only_that_test(self):
         result = select(["src/test/kotlin/com/example/mypasture/ai/AiCitationValidatorTests.kt"])
         self.assertEqual(result["unit"], ["com.example.mypasture.ai.AiCitationValidatorTests"])

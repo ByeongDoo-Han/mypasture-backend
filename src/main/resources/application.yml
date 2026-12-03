@@ -31,6 +31,9 @@ app:
     enabled: ${APP_WORKER_ENABLED:false}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
+  edge:
+    enforced: ${EDGE_ORIGIN_ENFORCED:false}
+    origin-secret: ${EDGE_ORIGIN_SECRET:}
   security:
     rate-limit:
       enabled: ${RATE_LIMIT_ENABLED:false}

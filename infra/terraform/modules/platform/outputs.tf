@@ -57,3 +57,8 @@ output "runtime_secret_ids" {
   description = "Secret containers that must receive values before runtime deployment."
   value       = { for key, secret in google_secret_manager_secret.runtime : key => secret.secret_id }
 }
+
+output "api_origin_url" {
+  description = "Cloud Run API URL that the Cloudflare Worker forwards to."
+  value       = try(google_cloud_run_v2_service.api[0].uri, null)
+}

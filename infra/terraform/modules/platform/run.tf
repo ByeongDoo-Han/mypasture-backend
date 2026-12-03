@@ -64,6 +64,7 @@ locals {
     ADMIN_EMAIL_LOGIN_ENABLED             = tostring(var.admin_email_login_enabled)
     ADMIN_EMAIL_LOGIN_FROM                = var.admin_email_login_from
     APP_WORKER_ENABLED                    = "false"
+    EDGE_ORIGIN_ENFORCED                  = tostring(var.edge_proxy_enabled && var.edge_origin_enforced)
     DAILY_WORD_GENERATION_ENABLED         = "false"
     DAILY_WORD_INCIDENT_DETECTION_ENABLED = "false"
     DAILY_WORD_INCIDENT_EMAIL_DELIVERY    = "disabled"
@@ -121,10 +122,12 @@ locals {
 resource "google_cloud_run_v2_service" "api" {
   count = var.deploy_runtime && var.deploy_services ? 1 : 0
 
-  project             = var.project_id
-  name                = "${local.resource_prefix}-api"
-  location            = var.region
-  ingress             = var.enable_external_load_balancer ? "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" : "INGRESS_TRAFFIC_ALL"
+  project  = var.project_id
+  name     = "${local.resource_prefix}-api"
+  location = var.region
+  # The Cloudflare Worker reaches the run.app URL, so ingress must be public once the edge proxy is on;
+  # EdgeOriginFilter then rejects requests without the shared header.
+  ingress             = var.enable_external_load_balancer && !var.edge_proxy_enabled ? "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" : "INGRESS_TRAFFIC_ALL"
   deletion_protection = var.environment == "prod"
 
   template {

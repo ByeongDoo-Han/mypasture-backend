@@ -38,11 +38,15 @@ def select(paths: list[str], force_full: bool = False, deleted: frozenset[str] =
     container = force_full
     terraform_roots: set[str] = set(TERRAFORM_ROOTS if force_full else ())
     migration = False
+    edge = force_full
     reasons: list[str] = []
     for path in paths:
         if path.startswith("infra/terraform/"):
             root = next((root for root in TERRAFORM_ROOTS if path.startswith(f"infra/terraform/{root}/")), None)
             terraform_roots.update([root] if root else TERRAFORM_ROOTS)
+            continue
+        if path.startswith("infra/cloudflare/"):
+            edge = True
             continue
         if path == "Dockerfile" or path == "build.gradle.kts" or path == "settings.gradle.kts" or path.startswith("gradle/"):
             container = True
@@ -111,6 +115,7 @@ def select(paths: list[str], force_full: bool = False, deleted: frozenset[str] =
         "container": container,
         "terraform_roots": sorted(terraform_roots),
         "migration": migration,
+        "edge": edge,
         "reason": ", ".join(reasons) if reasons else ", ".join(sorted(domains)) or "문서/계약/CI 설정만 변경",
     }
 

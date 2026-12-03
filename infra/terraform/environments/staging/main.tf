@@ -7,6 +7,8 @@ module "platform" {
   container_image                    = var.container_image
   api_extra_environment              = var.api_extra_environment
   api_extra_secret_environment       = var.api_extra_secret_environment
+  worker_on_vm                       = var.worker_on_vm
+  deploy_service_account_email       = var.deploy_service_account_email
   admin_enabled                      = var.admin_enabled
   admin_container_image              = var.admin_container_image
   admin_api_base_url                 = var.admin_api_base_url

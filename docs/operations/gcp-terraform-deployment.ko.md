@@ -336,3 +336,16 @@ expand/contract 방식으로 작성해야 합니다. migration 자체가 실패�
   이미 존재하는 Secret을 API에 연결할 때는 `api_extra_secret_environment`(env 이름 → Secret ID)로 `terraform.tfvars`에 둡니다.
   Cloud Run 설정을 gcloud로 직접 바꾸면 다음 apply에서 되돌아가므로 같은 값을 tfvars에도 반영합니다.
 - 실제 tfvars는 Git에 올리지 않습니다. apply 전에는 `terraform plan -detailed-exitcode`로 예상 밖 변경이 없는지 먼저 확인합니다.
+
+## worker를 Redis VM에서 실행 (`worker_on_vm`)
+
+`worker_on_vm = true`이면 Cloud Run worker 대신 Redis VM(`e2-small` 권장)에서 worker 컨테이너를 실행합니다.
+
+- cloud-init이 `mypasture-worker-watch` systemd 서비스를 만들고, metadata `worker-image`·`worker-env`·`worker-secrets`가 바뀌면 Secret Manager 값을 받아 컨테이너를 다시 띄웁니다. 비밀값은 VM의 `/run`(tmpfs)에만 root 권한으로 둡니다.
+- readiness가 통과하면 guest attribute `mypasture/worker`에 `UP <image>`를 기록합니다. 실패하면 `FAILED <image>`입니다.
+- `worker-image`는 배포 워크플로가 관리하므로 Terraform은 최초 생성 뒤 값을 바꾸지 않습니다. 처음 켤 때는 apply 전에 현재 이미지를 넣습니다.
+  `gcloud compute instances add-metadata <vm> --zone <zone> --metadata worker-image=<image>`
+- VM에는 외부 IP가 없어 Cloud NAT로 OpenAI·SMTP에 나갑니다. Firebase 인증 파일 마운트는 아직 지원하지 않습니다.
+- 배포 계정은 이 VM의 metadata 갱신과 guest attribute 조회만 할 수 있는 custom role을 받습니다.
+- GitHub Environment 변수 `GCP_WORKER_VM`(VM 이름), `GCP_WORKER_VM_ZONE`을 설정하면 배포 워크플로가 VM으로 worker를 배포하고, 비어 있으면 Cloud Run worker를 갱신합니다.
+- 상태 확인: `gcloud compute instances get-guest-attributes <vm> --zone <zone> --query-path=mypasture/worker`, 로그는 Cloud Logging의 `gcplogs` 컨테이너 로그입니다.

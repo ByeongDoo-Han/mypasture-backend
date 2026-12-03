@@ -257,7 +257,7 @@ resource "google_cloud_run_v2_service_iam_member" "public_api" {
 }
 
 resource "google_cloud_run_v2_service" "worker" {
-  count = var.deploy_runtime && var.deploy_services && var.worker_enabled ? 1 : 0
+  count = var.deploy_runtime && var.deploy_services && var.worker_enabled && !var.worker_on_vm ? 1 : 0
 
   project             = var.project_id
   name                = "${local.resource_prefix}-worker"

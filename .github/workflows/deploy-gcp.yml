@@ -42,6 +42,9 @@ jobs:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       REGION: ${{ vars.GCP_REGION }}
       REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      # When set, the worker runs as a container on this Compute Engine VM instead of Cloud Run.
+      WORKER_VM: ${{ vars.GCP_WORKER_VM }}
+      WORKER_VM_ZONE: ${{ vars.GCP_WORKER_VM_ZONE }}
 
     steps:
       - name: Checkout verified commit
@@ -96,7 +99,12 @@ jobs:
           set -euo pipefail
           PREFIX="mypasture-${DEPLOY_ENVIRONMENT}"
           api=$(gcloud run services describe "${PREFIX}-api" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.containers[0].image)')
-          worker=$(gcloud run services describe "${PREFIX}-worker" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.containers[0].image)')
+          if [ -n "${WORKER_VM}" ]; then
+            worker=$(gcloud compute instances describe "${WORKER_VM}" --project "${PROJECT_ID}" --zone "${WORKER_VM_ZONE}" --format=json \
+              | jq -er '.metadata.items[] | select(.key == "worker-image") | .value')
+          else
+            worker=$(gcloud run services describe "${PREFIX}-worker" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.containers[0].image)')
+          fi
           migration=$(gcloud run jobs describe "${PREFIX}-migration" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.template.spec.containers[0].image)')
           embedding=$(gcloud run jobs describe "${PREFIX}-embedding-backfill" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.template.spec.containers[0].image)')
           {
@@ -126,8 +134,25 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.uri }}
         run: |
-          gcloud run services update "mypasture-${DEPLOY_ENVIRONMENT}-worker" \
-            --image "${IMAGE}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
+          set -euo pipefail
+          if [ -z "${WORKER_VM}" ]; then
+            gcloud run services update "mypasture-${DEPLOY_ENVIRONMENT}-worker" \
+              --image "${IMAGE}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
+            exit 0
+          fi
+          gcloud compute instances add-metadata "${WORKER_VM}" --project "${PROJECT_ID}" --zone "${WORKER_VM_ZONE}" \
+            --metadata "worker-image=${IMAGE}"
+          # The VM supervisor restarts the container and reports "UP <image>" once readiness passes.
+          for _ in $(seq 1 60); do
+            status=$(gcloud compute instances get-guest-attributes "${WORKER_VM}" --project "${PROJECT_ID}" \
+              --zone "${WORKER_VM_ZONE}" --query-path=mypasture/worker --format='value(value)' 2>/dev/null || true)
+            echo "worker: ${status:-pending}"
+            [ "${status}" = "UP ${IMAGE}" ] && exit 0
+            [ "${status}" = "FAILED ${IMAGE}" ] && exit 1
+            sleep 10
+          done
+          echo "Worker VM did not report readiness for ${IMAGE}" >&2
+          exit 1
 
       - name: Deploy API
         env:
@@ -164,7 +189,11 @@ jobs:
         run: |
           set +e
           PREFIX="mypasture-${DEPLOY_ENVIRONMENT}"
-          gcloud run services update "${PREFIX}-worker" --image "${PREVIOUS_WORKER}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
+          if [ -n "${WORKER_VM}" ]; then
+            gcloud compute instances add-metadata "${WORKER_VM}" --project "${PROJECT_ID}" --zone "${WORKER_VM_ZONE}" --metadata "worker-image=${PREVIOUS_WORKER}"
+          else
+            gcloud run services update "${PREFIX}-worker" --image "${PREVIOUS_WORKER}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
+          fi
           gcloud run services update "${PREFIX}-api" --image "${PREVIOUS_API}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
           gcloud run jobs update "${PREFIX}-migration" --image "${PREVIOUS_MIGRATION}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
           gcloud run jobs update "${PREFIX}-embedding-backfill" --image "${PREVIOUS_EMBEDDING}" --project "${PROJECT_ID}" --region "${REGION}" --quiet

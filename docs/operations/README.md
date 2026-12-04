@@ -21,3 +21,5 @@
 - [오늘의 말씀 제공 및 복구](daily-word-publishing-operations.ko.md)
 - [푸시 발송 복구 및 재시도](notification-delivery-operations.ko.md)
 - [QT 모임 관리자 운영](quiet-time-admin-operations.ko.md)
+- [스토어 구매 검증](store-purchase-verification.ko.md)
+- [결제·환불 구현 현황과 운영 기준](billing-refunds.ko.md)

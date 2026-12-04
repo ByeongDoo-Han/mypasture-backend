@@ -1,12 +1,12 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    kotlin("jvm") version "2.0.21"
-    kotlin("plugin.spring") version "2.0.21"
+    kotlin("jvm") version "2.4.21"
+    kotlin("plugin.spring") version "2.4.21"
     id("org.springframework.boot") version "3.4.1"
     id("io.spring.dependency-management") version "1.1.7"
-    kotlin("plugin.jpa") version "2.0.21"
-    kotlin("kapt") version "2.0.21"
+    kotlin("plugin.noarg") version "2.4.21"
+    kotlin("kapt") version "2.4.21"
 }
 
 group = "com.example"
@@ -25,6 +25,14 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
     }
+}
+
+// Kotlin 2.4의 plugin.jpa는 엔티티에 all-open을 적용해 LAZY 연관관계 로딩 동작이 바뀝니다.
+// 연관관계 정상화(#260) 전까지 JPA 기본 생성자만 생성하고 엔티티는 final로 유지합니다.
+noArg {
+    annotation("jakarta.persistence.Entity")
+    annotation("jakarta.persistence.Embeddable")
+    annotation("jakarta.persistence.MappedSuperclass")
 }
 
 repositories {

@@ -1,0 +1,20 @@
+# Cloudflare Worker in front of the Cloud Run API (see docs/operations/cloudflare-api-edge.ko.md).
+name = "mypasture-api-edge"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "api.mypasture.app", custom_domain = true }]
+
+[vars]
+# terraform output api_origin_url (staging platform)
+ORIGIN_URL = "https://mypasture-staging-api-x5zr7tx3va-du.a.run.app"
+
+# ORIGIN_SECRET is a Worker secret copied from Secret Manager (mypasture-staging-edge-origin-secret).
+
+[[ratelimits]]
+name = "API_RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 600
+  period = 60

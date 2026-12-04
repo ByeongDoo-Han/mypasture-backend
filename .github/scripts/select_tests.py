@@ -27,10 +27,10 @@ ADJACENT_TESTS = {
     "reading": ["*ReadingActivityIntegrationTests", "*ActivityCalendarControllerTests"],
     "attendance": ["*MvpDailyFlowTests", "*QuietTimeControllerTests"],
 }
-TERRAFORM_ROOTS = ("bootstrap/state", "bootstrap/github-actions", "environments/staging", "environments/prod")
+TERRAFORM_ROOTS = ("bootstrap/state", "bootstrap/github-actions", "environments/staging", "environments/prod", "environments/cost-report")
 
 
-def select(paths: list[str], force_full: bool = False) -> dict:
+def select(paths: list[str], force_full: bool = False, deleted: frozenset[str] = frozenset()) -> dict:
     domains: set[str] = set()
     direct_tests: set[str] = set()
     full = force_full
@@ -38,11 +38,15 @@ def select(paths: list[str], force_full: bool = False) -> dict:
     container = force_full
     terraform_roots: set[str] = set(TERRAFORM_ROOTS if force_full else ())
     migration = False
+    edge = force_full
     reasons: list[str] = []
     for path in paths:
         if path.startswith("infra/terraform/"):
             root = next((root for root in TERRAFORM_ROOTS if path.startswith(f"infra/terraform/{root}/")), None)
             terraform_roots.update([root] if root else TERRAFORM_ROOTS)
+            continue
+        if path.startswith("infra/cloudflare/"):
+            edge = True
             continue
         if path == "Dockerfile" or path == "build.gradle.kts" or path == "settings.gradle.kts" or path.startswith("gradle/"):
             container = True
@@ -88,6 +92,13 @@ def select(paths: list[str], force_full: bool = False) -> dict:
         reasons.append(path)
 
     existing = {p.relative_to(TEST_ROOT).parts[0] for p in TEST_ROOT.glob("*/**/*Tests.kt")}
+    # A domain whose every changed file was deleted is a removal; its tests went with it.
+    main_prefix = SOURCE_PREFIXES[0]
+    removed = {
+        name for name in domains
+        if all(path in deleted for path in paths if path.startswith(f"{main_prefix}{name}/"))
+    }
+    domains -= removed
     missing = domains - existing - ADJACENT_TESTS.keys()
     if missing:
         raise ValueError(f"No test suite for changed domain(s): {', '.join(sorted(missing))}")
@@ -104,6 +115,7 @@ def select(paths: list[str], force_full: bool = False) -> dict:
         "container": container,
         "terraform_roots": sorted(terraform_roots),
         "migration": migration,
+        "edge": edge,
         "reason": ", ".join(reasons) if reasons else ", ".join(sorted(domains)) or "문서/계약/CI 설정만 변경",
     }
 
@@ -112,9 +124,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--paths-file", type=Path, required=True)
     parser.add_argument("--full", action="store_true")
+    parser.add_argument("--deleted-file", type=Path, help="Paths removed by the diff (git diff --diff-filter=D)")
     args = parser.parse_args()
     paths = [line.strip() for line in args.paths_file.read_text().splitlines() if line.strip()]
-    print(json.dumps(select(paths, args.full), ensure_ascii=False))
+    deleted = frozenset(line.strip() for line in args.deleted_file.read_text().splitlines() if line.strip()) if args.deleted_file else frozenset()
+    print(json.dumps(select(paths, args.full, deleted), ensure_ascii=False))
 
 
 if __name__ == "__main__":

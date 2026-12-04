@@ -24,7 +24,10 @@ data class ReadingHistoryResponse(val version: String, val bookCode: String, val
 @Tag(name = "성경 읽기", description = "본인의 읽기 진도와 기록을 관리합니다.")
 interface ReadingApi {
     /** 장의 실제 절 범위를 벗어나거나 timezone이 잘못되면 INVALID_REQUEST(400), 저장은 롤백됩니다. */
-    @Operation(summary = "성경 읽기 진도 저장", description = "읽은 절 범위와 시간대를 검증해 본인 진도를 저장합니다. 잘못된 범위나 시간대는 400이며 저장하지 않습니다.")
+    @Operation(
+        summary = "성경 읽기 진도와 명시적 완독 저장",
+        description = "읽은 절 범위와 시간대를 검증해 본인 진도를 저장합니다. completed=true를 전달하면 해당 날짜의 완독을 기록합니다. completed=false 또는 생략 시 마지막 절도 읽기 위치로 저장하며 이전 완독 상태를 보존합니다. 잘못된 범위나 시간대는 400을 반환합니다.",
+    )
     @PutMapping("/progress") fun record(@AuthenticationPrincipal principal: JwtPrincipal, @Valid @RequestBody request: RecordReadingRequest): ReadingStateResponse
     @Operation(summary = "내 성경 읽기 진도", description = "로그인한 사용자의 현재 읽기 진도를 조회합니다.")
     @GetMapping("/progress") fun progress(@AuthenticationPrincipal principal: JwtPrincipal): List<ReadingStateResponse>

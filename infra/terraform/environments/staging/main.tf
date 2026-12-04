@@ -5,6 +5,12 @@ module "platform" {
   region                             = var.region
   environment                        = "staging"
   container_image                    = var.container_image
+  api_extra_environment              = var.api_extra_environment
+  api_extra_secret_environment       = var.api_extra_secret_environment
+  worker_on_vm                       = var.worker_on_vm
+  edge_proxy_enabled                 = var.edge_proxy_enabled
+  edge_origin_enforced               = var.edge_origin_enforced
+  deploy_service_account_email       = var.deploy_service_account_email
   admin_enabled                      = var.admin_enabled
   admin_container_image              = var.admin_container_image
   admin_api_base_url                 = var.admin_api_base_url
@@ -15,7 +21,8 @@ module "platform" {
   deploy_services                    = var.deploy_services
   enable_external_load_balancer      = var.enable_external_load_balancer
   api_domain                         = var.api_domain
-  database_tier                      = "db-custom-1-3840"
+  database_tier                      = "db-g1-small"
+  database_max_connections           = 60
   database_edition                   = "ENTERPRISE"
   database_availability_type         = "ZONAL"
   database_deletion_protection       = false

@@ -440,3 +440,57 @@ variable "budget_currency_code" {
   type        = string
   default     = "USD"
 }
+
+variable "database_max_connections" {
+  description = "Optional max_connections flag. Shared-core tiers default to too few connections for API, worker and jobs pools."
+  type        = number
+  default     = null
+}
+
+variable "api_extra_environment" {
+  description = "Additional plain API environment values (for example web OAuth redirect and ad unit IDs). Module-managed names take precedence."
+  type        = map(string)
+  default     = {}
+}
+
+variable "api_extra_secret_environment" {
+  description = "Additional API environment names mapped to existing Secret Manager secret IDs the runtime account can read."
+  type        = map(string)
+  default     = {}
+}
+
+
+variable "worker_on_vm" {
+  description = "Run the background worker as a container on the Redis VM instead of an always-on Cloud Run service."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.worker_on_vm || !var.firebase_enabled
+    error_message = "worker_on_vm does not mount the Firebase credentials file yet; keep firebase_enabled false or extend worker_vm.tf."
+  }
+}
+
+variable "worker_vm_memory_mb" {
+  description = "Memory limit for the worker container on the Redis VM. Leave room for Redis maxmemory and the OS."
+  type        = number
+  default     = 1000
+}
+
+variable "deploy_service_account_email" {
+  description = "GitHub deploy service account that may update the worker VM image metadata."
+  type        = string
+  default     = ""
+}
+
+variable "edge_proxy_enabled" {
+  description = "Serve the API through the Cloudflare Worker edge proxy: public run.app ingress plus the shared origin secret."
+  type        = bool
+  default     = false
+}
+
+variable "edge_origin_enforced" {
+  description = "Reject API requests that lack the Cloudflare Worker origin header. Turn on only after DNS points at the Worker."
+  type        = bool
+  default     = false
+}

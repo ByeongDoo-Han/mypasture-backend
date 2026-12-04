@@ -1,13 +1,14 @@
 name: Deploy Server to GCP
 
 on:
-  workflow_run:
-    workflows:
-      - Server CI
-    branches:
-      - main
-    types:
-      - completed
+  # Server CI calls this from the main push run after every check passes. Running inside that
+  # run keeps the OIDC ref at refs/heads/main; workflow_run would run from the default branch (dev).
+  workflow_call:
+    inputs:
+      environment:
+        description: Deployment environment
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       environment:
@@ -20,61 +21,30 @@ on:
 
 permissions:
   contents: read
-  actions: read
   id-token: write
 
-concurrency:
-  group: gcp-deploy-${{ github.event_name == 'workflow_run' && 'staging' || inputs.environment }}
-  cancel-in-progress: false
-
 jobs:
-  preflight:
-    name: Check whether server runtime changed
-    if: >-
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
-    outputs:
-      deploy: ${{ steps.gate.outputs.deploy }}
-    steps:
-      - name: Load CI selection
-        if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@v4
-        with:
-          name: affected-checks
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
-          path: selection
-      - name: Gate automatic deployment on runtime changes
-        id: gate
-        run: |
-          if [[ "${{ github.event_name }}" == workflow_dispatch ]]; then
-            echo 'deploy=true' >> "$GITHUB_OUTPUT"
-          else
-            test -f selection/selection.json
-            echo "deploy=$(jq -r '.runtime' selection/selection.json)" >> "$GITHUB_OUTPUT"
-          fi
-
   deploy:
-    name: deploy-${{ github.event_name == 'workflow_run' && 'staging' || inputs.environment }}
-    needs: preflight
+    name: deploy-${{ inputs.environment }}
     if: >-
-      needs.preflight.outputs.deploy == 'true' &&
-      ((github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+      github.ref == 'refs/heads/main' &&
+      (inputs.environment == 'staging' || inputs.environment == 'prod') &&
+      (github.event_name == 'workflow_dispatch' || inputs.environment == 'staging')
+    concurrency:
+      group: gcp-deploy-${{ inputs.environment }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    environment: ${{ github.event_name == 'workflow_run' && 'staging' || inputs.environment }}
+    environment: ${{ inputs.environment }}
     env:
-      DEPLOY_ENVIRONMENT: ${{ github.event_name == 'workflow_run' && 'staging' || inputs.environment }}
-      DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+      DEPLOY_SHA: ${{ github.sha }}
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       REGION: ${{ vars.GCP_REGION }}
       REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      # When set, the worker runs as a container on this Compute Engine VM instead of Cloud Run.
+      WORKER_VM: ${{ vars.GCP_WORKER_VM }}
+      WORKER_VM_ZONE: ${{ vars.GCP_WORKER_VM_ZONE }}
 
     steps:
       - name: Checkout verified commit
@@ -129,7 +99,12 @@ jobs:
           set -euo pipefail
           PREFIX="mypasture-${DEPLOY_ENVIRONMENT}"
           api=$(gcloud run services describe "${PREFIX}-api" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.containers[0].image)')
-          worker=$(gcloud run services describe "${PREFIX}-worker" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.containers[0].image)')
+          if [ -n "${WORKER_VM}" ]; then
+            worker=$(gcloud compute instances describe "${WORKER_VM}" --project "${PROJECT_ID}" --zone "${WORKER_VM_ZONE}" --format=json \
+              | jq -er '.metadata.items[] | select(.key == "worker-image") | .value')
+          else
+            worker=$(gcloud run services describe "${PREFIX}-worker" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.containers[0].image)')
+          fi
           migration=$(gcloud run jobs describe "${PREFIX}-migration" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.template.spec.containers[0].image)')
           embedding=$(gcloud run jobs describe "${PREFIX}-embedding-backfill" --project "${PROJECT_ID}" --region "${REGION}" --format='value(spec.template.spec.template.spec.containers[0].image)')
           {
@@ -159,8 +134,25 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.uri }}
         run: |
-          gcloud run services update "mypasture-${DEPLOY_ENVIRONMENT}-worker" \
-            --image "${IMAGE}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
+          set -euo pipefail
+          if [ -z "${WORKER_VM}" ]; then
+            gcloud run services update "mypasture-${DEPLOY_ENVIRONMENT}-worker" \
+              --image "${IMAGE}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
+            exit 0
+          fi
+          gcloud compute instances add-metadata "${WORKER_VM}" --project "${PROJECT_ID}" --zone "${WORKER_VM_ZONE}" \
+            --metadata "worker-image=${IMAGE}"
+          # The VM supervisor restarts the container and reports "UP <image>" once readiness passes.
+          for _ in $(seq 1 60); do
+            status=$(gcloud compute instances get-guest-attributes "${WORKER_VM}" --project "${PROJECT_ID}" \
+              --zone "${WORKER_VM_ZONE}" --query-path=mypasture/worker --format='value(value)' 2>/dev/null || true)
+            echo "worker: ${status:-pending}"
+            [ "${status}" = "UP ${IMAGE}" ] && exit 0
+            [ "${status}" = "FAILED ${IMAGE}" ] && exit 1
+            sleep 10
+          done
+          echo "Worker VM did not report readiness for ${IMAGE}" >&2
+          exit 1
 
       - name: Deploy API
         env:
@@ -197,7 +189,11 @@ jobs:
         run: |
           set +e
           PREFIX="mypasture-${DEPLOY_ENVIRONMENT}"
-          gcloud run services update "${PREFIX}-worker" --image "${PREVIOUS_WORKER}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
+          if [ -n "${WORKER_VM}" ]; then
+            gcloud compute instances add-metadata "${WORKER_VM}" --project "${PROJECT_ID}" --zone "${WORKER_VM_ZONE}" --metadata "worker-image=${PREVIOUS_WORKER}"
+          else
+            gcloud run services update "${PREFIX}-worker" --image "${PREVIOUS_WORKER}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
+          fi
           gcloud run services update "${PREFIX}-api" --image "${PREVIOUS_API}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
           gcloud run jobs update "${PREFIX}-migration" --image "${PREVIOUS_MIGRATION}" --project "${PROJECT_ID}" --region "${REGION}" --quiet
           gcloud run jobs update "${PREFIX}-embedding-backfill" --image "${PREVIOUS_EMBEDDING}" --project "${PROJECT_ID}" --region "${REGION}" --quiet

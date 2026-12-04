@@ -209,3 +209,40 @@ variable "kakao_app_ids" {
   type    = string
   default = ""
 }
+
+variable "api_extra_environment" {
+  description = "Additional plain API environment values (for example web OAuth redirect and ad unit IDs). Secret-like values stay in terraform.tfvars, not in code."
+  type        = map(string)
+  default     = {}
+}
+
+variable "api_extra_secret_environment" {
+  description = "Additional API environment names mapped to existing Secret Manager secret IDs the runtime account can read."
+  type        = map(string)
+  default     = {}
+}
+
+
+variable "worker_on_vm" {
+  description = "Run the worker on the Redis VM instead of Cloud Run."
+  type        = bool
+  default     = false
+}
+
+variable "deploy_service_account_email" {
+  description = "GitHub deploy service account allowed to roll the worker VM image."
+  type        = string
+  default     = ""
+}
+
+variable "edge_proxy_enabled" {
+  description = "Serve the API through the Cloudflare Worker edge proxy."
+  type        = bool
+  default     = false
+}
+
+variable "edge_origin_enforced" {
+  description = "Reject API requests that bypass the Cloudflare Worker."
+  type        = bool
+  default     = false
+}

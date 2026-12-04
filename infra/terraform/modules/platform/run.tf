@@ -56,7 +56,7 @@ locals {
     },
   )
 
-  api_environment = merge({
+  api_environment = merge(var.api_extra_environment, {
     # API 전용 secret을 쓸 때 공통 빈 SMTP 값과 중복된 env 이름을 만들지 않습니다.
     for name, value in local.common_environment : name => value
     if !var.admin_email_login_enabled || !contains(["SMTP_USERNAME", "SMTP_PASSWORD"], name)
@@ -64,6 +64,7 @@ locals {
     ADMIN_EMAIL_LOGIN_ENABLED             = tostring(var.admin_email_login_enabled)
     ADMIN_EMAIL_LOGIN_FROM                = var.admin_email_login_from
     APP_WORKER_ENABLED                    = "false"
+    EDGE_ORIGIN_ENFORCED                  = tostring(var.edge_proxy_enabled && var.edge_origin_enforced)
     DAILY_WORD_GENERATION_ENABLED         = "false"
     DAILY_WORD_INCIDENT_DETECTION_ENABLED = "false"
     DAILY_WORD_INCIDENT_EMAIL_DELIVERY    = "disabled"
@@ -121,10 +122,12 @@ locals {
 resource "google_cloud_run_v2_service" "api" {
   count = var.deploy_runtime && var.deploy_services ? 1 : 0
 
-  project             = var.project_id
-  name                = "${local.resource_prefix}-api"
-  location            = var.region
-  ingress             = var.enable_external_load_balancer ? "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" : "INGRESS_TRAFFIC_ALL"
+  project  = var.project_id
+  name     = "${local.resource_prefix}-api"
+  location = var.region
+  # The Cloudflare Worker reaches the run.app URL, so ingress must be public once the edge proxy is on;
+  # EdgeOriginFilter then rejects requests without the shared header.
+  ingress             = var.enable_external_load_balancer && !var.edge_proxy_enabled ? "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" : "INGRESS_TRAFFIC_ALL"
   deletion_protection = var.environment == "prod"
 
   template {
@@ -181,6 +184,19 @@ resource "google_cloud_run_v2_service" "api" {
           value_source {
             secret_key_ref {
               secret  = google_secret_manager_secret.runtime[env.value].secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+
+      dynamic "env" {
+        for_each = var.api_extra_secret_environment
+        content {
+          name = env.key
+          value_source {
+            secret_key_ref {
+              secret  = env.value
               version = "latest"
             }
           }
@@ -244,7 +260,7 @@ resource "google_cloud_run_v2_service_iam_member" "public_api" {
 }
 
 resource "google_cloud_run_v2_service" "worker" {
-  count = var.deploy_runtime && var.deploy_services && var.worker_enabled ? 1 : 0
+  count = var.deploy_runtime && var.deploy_services && var.worker_enabled && !var.worker_on_vm ? 1 : 0
 
   project             = var.project_id
   name                = "${local.resource_prefix}-worker"

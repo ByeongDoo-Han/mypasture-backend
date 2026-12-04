@@ -284,7 +284,10 @@ GitHub의 `staging`, `prod` Environment에 다음 variables를 등록합니다.
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | 배포 service account email |
 | `API_HEALTH_URL` | 배포 후 검사할 HTTPS API 주소 |
 
-`Deploy Server to GCP` workflow는 `Server CI`가 `main` push를 성공 처리한 경우 staging에 자동 배포합니다.
+`main` push의 `Server CI`는 모든 검사가 통과하고 변경 선택 결과의 `runtime`이 참이면 같은 실행 안에서
+`Deploy Server to GCP` workflow를 호출해 staging에 자동 배포합니다. 같은 실행에서 호출하므로 OIDC token의 ref가
+`refs/heads/main`이 되고, CI가 검증한 commit SHA를 그대로 배포합니다. `workflow_run`은 기본 branch(`dev`)에서 실행되어
+WIF 조건을 통과하지 못하므로 사용하지 않습니다. `main`의 CI 실행은 배포 도중 취소되지 않도록 다음 push가 와도 이어서 실행합니다.
 production은 `main`에서 수동 실행하며 `prod` GitHub Environment에는 required reviewer를 설정합니다.
 
 워크플로는 Linux amd64 이미지를 commit SHA로 build하고 digest로 고정한 뒤 다음 순서를 지킵니다.
@@ -326,3 +329,23 @@ expand/contract 방식으로 작성해야 합니다. migration 자체가 실패�
 - [ ] AI 비용 제한, timeout, streaming 재연결 확인
 - [ ] 부하 테스트에서 DB connection과 Cloud Run max instance 한도 확인
 - [ ] rollback 및 DB restore 훈련 완료
+
+## 수동 추가 설정과 drift 관리
+
+- 모듈이 직접 만들지 않는 API 설정(Kakao 웹 로그인, 광고 단위 ID, 이메일 인증 플래그 등)은 `api_extra_environment`,
+  이미 존재하는 Secret을 API에 연결할 때는 `api_extra_secret_environment`(env 이름 → Secret ID)로 `terraform.tfvars`에 둡니다.
+  Cloud Run 설정을 gcloud로 직접 바꾸면 다음 apply에서 되돌아가므로 같은 값을 tfvars에도 반영합니다.
+- 실제 tfvars는 Git에 올리지 않습니다. apply 전에는 `terraform plan -detailed-exitcode`로 예상 밖 변경이 없는지 먼저 확인합니다.
+
+## worker를 Redis VM에서 실행 (`worker_on_vm`)
+
+`worker_on_vm = true`이면 Cloud Run worker 대신 Redis VM(`e2-small` 권장)에서 worker 컨테이너를 실행합니다.
+
+- cloud-init이 `mypasture-worker-watch` systemd 서비스를 만들고, metadata `worker-image`·`worker-env`·`worker-secrets`가 바뀌면 Secret Manager 값을 받아 컨테이너를 다시 띄웁니다. 비밀값은 VM의 `/run`(tmpfs)에만 root 권한으로 둡니다.
+- readiness가 통과하면 guest attribute `mypasture/worker`에 `UP <image>`를 기록합니다. 실패하면 `FAILED <image>`입니다.
+- `worker-image`는 배포 워크플로가 관리하므로 Terraform은 최초 생성 뒤 값을 바꾸지 않습니다. 처음 켤 때는 apply 전에 현재 이미지를 넣습니다.
+  `gcloud compute instances add-metadata <vm> --zone <zone> --metadata worker-image=<image>`
+- VM에는 외부 IP가 없어 Cloud NAT로 OpenAI·SMTP에 나갑니다. Firebase 인증 파일 마운트는 아직 지원하지 않습니다.
+- 배포 계정은 이 VM의 metadata 갱신과 guest attribute 조회만 할 수 있는 custom role을 받습니다.
+- GitHub Environment 변수 `GCP_WORKER_VM`(VM 이름), `GCP_WORKER_VM_ZONE`을 설정하면 배포 워크플로가 VM으로 worker를 배포하고, 비어 있으면 Cloud Run worker를 갱신합니다.
+- 상태 확인: `gcloud compute instances get-guest-attributes <vm> --zone <zone> --query-path=mypasture/worker`, 로그는 Cloud Logging의 `gcplogs` 컨테이너 로그입니다.

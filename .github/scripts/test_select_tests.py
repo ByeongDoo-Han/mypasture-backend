@@ -36,10 +36,28 @@ class SelectTestsTests(unittest.TestCase):
         self.assertIn("*ReadingActivityIntegrationTests", result["unit"])
         self.assertNotIn("*", result["unit"])
 
+    def test_deleted_domain_does_not_require_a_test_suite(self):
+        gone = ["src/main/kotlin/com/example/mypasture/removed_feature/Gone.kt",
+                "src/test/kotlin/com/example/mypasture/removed_feature/GoneTests.kt"]
+        result = select(gone, deleted=frozenset(gone))
+        self.assertNotIn("com.example.mypasture.removed_feature.*", result["unit"])
+        self.assertTrue(result["runtime"])
+
     def test_single_terraform_root_skips_other_roots(self):
         result = select(["infra/terraform/environments/staging/main.tf"])
         self.assertEqual(result["terraform_roots"], ["environments/staging"])
+
+    def test_cost_report_script_validates_only_its_root(self):
+        result = select(["infra/terraform/environments/cost-report/report.py"])
+        self.assertEqual(result["terraform_roots"], ["environments/cost-report"])
+        self.assertFalse(result["runtime"])
         self.assertEqual(result["unit"], [])
+
+    def test_cloudflare_edge_runs_only_edge_tests(self):
+        result = select(["infra/cloudflare/api-edge/src/index.js"])
+        self.assertTrue(result["edge"])
+        self.assertEqual(result["unit"], [])
+        self.assertFalse(result["runtime"])
 
     def test_single_test_file_runs_only_that_test(self):
         result = select(["src/test/kotlin/com/example/mypasture/ai/AiCitationValidatorTests.kt"])

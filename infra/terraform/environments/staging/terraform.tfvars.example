@@ -35,3 +35,13 @@ google_oauth_ios_client_ids     = ""
 google_oauth_android_client_ids = ""
 apple_oauth_client_ids          = ""
 kakao_app_ids                   = ""
+
+api_extra_environment = {
+  KAKAO_WEB_REST_API_KEY = ""
+  KAKAO_WEB_REDIRECT_URI = "https://app.mypasture.app/oauth/kakao"
+  APP_PRAYER_ADS_ENABLED = "false"
+}
+
+api_extra_secret_environment = {
+  KAKAO_WEB_CLIENT_SECRET = "mypasture-staging-kakao-web-client-secret"
+}

@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: server-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # main runs may be deploying; cancelling one mid-migration would leave staging half-updated.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   release-source:
@@ -39,6 +40,7 @@ jobs:
       run_container: ${{ steps.select.outputs.run_container }}
       run_terraform: ${{ steps.select.outputs.run_terraform }}
       terraform_roots: ${{ steps.select.outputs.terraform_roots }}
+      run_edge: ${{ steps.select.outputs.run_edge }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -63,8 +65,10 @@ jobs:
               exit 1
             fi
             git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed-paths.txt"
+            git diff --name-only --diff-filter=D "$base" HEAD > "$RUNNER_TEMP/deleted-paths.txt"
             test -s "$RUNNER_TEMP/changed-paths.txt"
-            python3 .github/scripts/select_tests.py --paths-file "$RUNNER_TEMP/changed-paths.txt" > selection.json
+            python3 .github/scripts/select_tests.py --paths-file "$RUNNER_TEMP/changed-paths.txt" \
+              --deleted-file "$RUNNER_TEMP/deleted-paths.txt" > selection.json
           fi
           cat selection.json >> "$GITHUB_STEP_SUMMARY"
           {
@@ -74,8 +78,9 @@ jobs:
             echo "run_container=$(jq -r '.container' selection.json)"
             echo "run_terraform=$(jq -r '(.terraform_roots | length) > 0' selection.json)"
             echo "terraform_roots=$(jq -c '.terraform_roots' selection.json)"
+            echo "run_edge=$(jq -r '.edge' selection.json)"
           } >> "$GITHUB_OUTPUT"
-      - name: Preserve selection for deployment gate
+      - name: Preserve selection for review
         uses: actions/upload-artifact@v4
         with:
           name: affected-checks
@@ -269,3 +274,48 @@ jobs:
 
       - name: Validate configuration
         run: terraform validate
+
+      - name: Test cost report script
+        if: matrix.root == 'environments/cost-report'
+        run: python3 -m unittest -v test_report
+
+  cloudflare-edge:
+    name: cloudflare-edge
+    needs: changes
+    if: needs.changes.outputs.run_edge == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/cloudflare/api-edge
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Test edge proxy
+        run: npm test
+
+  deploy-staging:
+    name: deploy-staging
+    needs:
+      - changes
+      - server-ci
+      - postgres-auth
+      - container-build
+      - terraform-validation
+    # Deploy the exact main commit this run verified, only when server runtime changed.
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.changes.result == 'success' &&
+      needs.server-ci.result == 'success' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
+      fromJSON(needs.changes.outputs.selection).runtime
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-gcp.yml
+    with:
+      environment: staging

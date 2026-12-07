@@ -447,6 +447,17 @@ variable "database_max_connections" {
   default     = null
 }
 
+variable "database_pool_max_size" {
+  description = "Maximum DB connections per API instance, worker and job. The total must stay below max_connections."
+  type        = number
+  default     = 10
+
+  validation {
+    condition     = var.database_pool_max_size >= 2
+    error_message = "database_pool_max_size must be at least 2 because the pool keeps 2 idle connections."
+  }
+}
+
 variable "api_extra_environment" {
   description = "Additional plain API environment values (for example web OAuth redirect and ad unit IDs). Module-managed names take precedence."
   type        = map(string)

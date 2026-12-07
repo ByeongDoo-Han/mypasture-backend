@@ -11,7 +11,7 @@ locals {
       SPRING_FLYWAY_ENABLED                 = "false"
       DATABASE_URL                          = "jdbc:postgresql://${google_sql_database_instance.main.private_ip_address}:5432/${var.database_name}?sslmode=require"
       DATABASE_USERNAME                     = var.database_username
-      DB_POOL_MAX_SIZE                      = "10"
+      DB_POOL_MAX_SIZE                      = tostring(var.database_pool_max_size)
       DB_POOL_MIN_IDLE                      = "2"
       REDIS_HOST                            = local.redis_host
       REDIS_PORT                            = tostring(local.redis_port)

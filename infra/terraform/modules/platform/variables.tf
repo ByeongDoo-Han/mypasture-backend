@@ -447,6 +447,12 @@ variable "database_max_connections" {
   default     = null
 }
 
+variable "worker_nat_enabled" {
+  description = "Create Cloud NAT for the worker VM. Required when the worker calls non-Google hosts: OpenAI commentary, embedding or draft generation, incident email, or Apple purchase verification."
+  type        = bool
+  default     = true
+}
+
 variable "database_pool_max_size" {
   description = "Maximum DB connections per API instance, worker and job. The total must stay below max_connections."
   type        = number

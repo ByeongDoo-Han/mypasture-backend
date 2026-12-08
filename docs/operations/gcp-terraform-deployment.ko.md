@@ -345,7 +345,10 @@ expand/contract 방식으로 작성해야 합니다. migration 자체가 실패�
 - readiness가 통과하면 guest attribute `mypasture/worker`에 `UP <image>`를 기록합니다. 실패하면 `FAILED <image>`입니다.
 - `worker-image`는 배포 워크플로가 관리하므로 Terraform은 최초 생성 뒤 값을 바꾸지 않습니다. 처음 켤 때는 apply 전에 현재 이미지를 넣습니다.
   `gcloud compute instances add-metadata <vm> --zone <zone> --metadata worker-image=<image>`
-- VM에는 외부 IP가 없어 Cloud NAT로 OpenAI·SMTP에 나갑니다. Firebase 인증 파일 마운트는 아직 지원하지 않습니다.
+- VM에는 외부 IP가 없어 OpenAI·SMTP·Apple처럼 Google 밖의 서비스에 접속하려면 Cloud NAT가 필요합니다. Google API는 비공개 Google 액세스를 사용하므로 NAT가 필요 없습니다.
+- staging은 `worker_nat_enabled = false`로 NAT를 만들지 않습니다. 2026-12-03부터 12-08까지 NAT 연결이 0건이었고 월 약 6,500원이 들었습니다.
+  worker에서 AI 해설·임베딩·말씀 초안 생성, 장애 메일 또는 Apple 결제 검증을 켜기 전에 `environments/staging/main.tf`의 값을 `true`로 바꿔 먼저 적용합니다.
+- Firebase 인증 파일 마운트는 아직 지원하지 않습니다.
 - 배포 계정은 이 VM의 metadata 갱신과 guest attribute 조회만 할 수 있는 custom role을 받습니다.
 - GitHub Environment 변수 `GCP_WORKER_VM`(VM 이름), `GCP_WORKER_VM_ZONE`을 설정하면 배포 워크플로가 VM으로 worker를 배포하고, 비어 있으면 Cloud Run worker를 갱신합니다.
 - 상태 확인: `gcloud compute instances get-guest-attributes <vm> --zone <zone> --query-path=mypasture/worker`, 로그는 Cloud Logging의 `gcplogs` 컨테이너 로그입니다.

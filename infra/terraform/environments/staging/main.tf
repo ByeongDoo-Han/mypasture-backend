@@ -8,6 +8,7 @@ module "platform" {
   api_extra_environment              = var.api_extra_environment
   api_extra_secret_environment       = var.api_extra_secret_environment
   worker_on_vm                       = var.worker_on_vm
+  worker_nat_enabled                 = false
   edge_proxy_enabled                 = var.edge_proxy_enabled
   edge_origin_enforced               = var.edge_origin_enforced
   deploy_service_account_email       = var.deploy_service_account_email

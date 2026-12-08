@@ -131,7 +131,7 @@ locals {
 }
 
 resource "google_compute_router" "worker_nat" {
-  count = local.worker_vm_enabled ? 1 : 0
+  count = local.worker_vm_enabled && var.worker_nat_enabled ? 1 : 0
 
   project = var.project_id
   name    = "${local.resource_prefix}-router"
@@ -140,8 +140,9 @@ resource "google_compute_router" "worker_nat" {
 }
 
 # The VM has no external IP; the worker reaches OpenAI and SMTP through NAT.
+# Google APIs use Private Google Access and do not need it.
 resource "google_compute_router_nat" "worker" {
-  count = local.worker_vm_enabled ? 1 : 0
+  count = local.worker_vm_enabled && var.worker_nat_enabled ? 1 : 0
 
   project                            = var.project_id
   name                               = "${local.resource_prefix}-nat"

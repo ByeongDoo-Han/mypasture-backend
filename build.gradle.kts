@@ -6,7 +6,7 @@ plugins {
     id("org.springframework.boot") version "3.4.1"
     id("io.spring.dependency-management") version "1.1.7"
     kotlin("plugin.noarg") version "2.4.21"
-    kotlin("kapt") version "2.4.21"
+    kotlin("kapt") version "2.5.0"
 }
 
 group = "com.example"

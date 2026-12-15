@@ -1,5 +1,6 @@
 package com.example.mypasture.quiet_time.application
 
+import com.example.mypasture.bible.domain.BibleCatalog
 import com.example.mypasture.attendance.application.AttendanceService
 import com.example.mypasture.quiet_time.domain.QuietTimeGroupSize
 import com.example.mypasture.quiet_time.domain.QuietTimePassageEntity
@@ -531,7 +532,7 @@ class QuietTimeService(
     ): QuietTimePassageEntity =
         QuietTimePassageEntity(
             title = title,
-            bibleVersion = "KOR1910",
+            bibleVersion = BibleCatalog.KRV_VERSION,
             bookCode = bookCode,
             bookName = bookName,
             startChapter = startChapter,

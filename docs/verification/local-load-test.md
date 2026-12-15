@@ -30,7 +30,7 @@ MODE=reading PROFILE=steady VUS=50 DURATION=60s k6 run scripts/load/app-api.js
 MODE=reading PROFILE=steady VUS=100 DURATION=60s k6 run scripts/load/app-api.js
 ```
 
-AI SSE는 사용자당 이용 한도가 있어 지속 실행을 차단합니다. 모의 AI로 동시 요청 수만 바꿔 1회씩 확인하고, 실행별 `AI_RUN_ID`를 바꿔 캐시 적중과 새 생성 요청을 구분합니다. 실제 OpenAI 연동은 소량의 별도 통합 검사로 측정합니다. QT SSE는 `SSE_VUS`로 토큰 수 이하의 동시 연결 수를 지정하고 `qt-sse.mjs`로 유지 상태와 답변 이벤트 수를 측정합니다.
+AI SSE는 사용자당 이용 한도가 있어 지속 실행을 차단합니다. 모의 AI로 동시 요청 수만 바꿔 1회씩 확인하고, 실행별 `AI_RUN_ID`를 바꿔 캐시 적중과 새 생성 요청을 구분합니다. 실제 OpenAI 연동은 소량의 별도 통합 검사로 측정합니다. QT 답변은 실시간 구독 없이 `qt-read`·`qt-write` 모드로 조회와 등록 부하만 측정합니다.
 
 2026-10-28에 실행한 30·50·100명 측정 조건과 결과는 [검증 기록](load-test-results-2026-10-28.md)에 남겼습니다.
 
@@ -49,14 +49,6 @@ QT_SESSION_ID="$(cat scripts/load/qt-session.local.txt)" MODE=qt-read k6 run scr
 ```
 
 AI 시나리오는 **모의 응답만** 대상으로 합니다. `AI_MOCK_CONFIRMED=1`을 명시해야 실행됩니다. HTTP 요청이 끝날 때까지 기다려 전체 SSE 응답과 `done` 이벤트를 검증하므로 응답 전체 시간은 측정하지만 첫 토큰 시간은 측정하지 않습니다. 실제 OpenAI 지연·토큰 비용은 작은 수의 별도 통합 검사에서 확인하며 이 부하 시나리오에 연결하지 않습니다.
-
-QT 답변 SSE는 연결을 오래 유지하므로 별도 스크립트로 확인합니다. 기본 Node.js의 `fetch`를 사용해 각 사용자로 연결하고 `connected` 이벤트를 확인한 뒤 15초 유지합니다.
-
-```bash
-QT_SESSION_ID="$(cat scripts/load/qt-session.local.txt)" SSE_SECONDS=15 node scripts/load/qt-sse.mjs
-```
-
-이 스크립트는 설정한 연결 수, 실제 연결 수, 조기 종료, 오류를 출력합니다. k6 기본 HTTP 모듈만으로는 지속되는 SSE 이벤트를 읽으며 연결을 유지하는 검증을 하기 어렵기 때문에 분리했습니다.
 
 ## 결과 해석
 

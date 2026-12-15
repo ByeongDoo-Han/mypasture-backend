@@ -23,7 +23,6 @@ class QuietTimeController(
     private val questionSetService: QuietTimeQuestionSetService,
     private val selectedPassageService: QuietTimeSelectedPassageService,
     private val sharedQuestionService: QuietTimeSharedQuestionService,
-    private val answerStreamRegistry: QuietTimeAnswerStreamRegistry,
 ) : QuietTimeApi {
     override fun recommendedPassages(
         theme: String?,
@@ -146,9 +145,6 @@ class QuietTimeController(
     override fun questionAnswers(principal: JwtPrincipal, sessionId: UUID) =
         answerService.list(sessionId, principal.userId).map { it.toResponse() }
 
-    override fun streamQuestionAnswers(principal: JwtPrincipal, sessionId: UUID) =
-        answerService.requireReadAccess(sessionId, principal.userId).let { answerStreamRegistry.subscribe(sessionId, principal.userId) }
-
     override fun reissueQr(
         principal: JwtPrincipal,
         sessionId: UUID,
@@ -166,6 +162,5 @@ class QuietTimeController(
         sessionId: UUID,
     ) {
         quietTimeService.closeSession(principal.userId, sessionId)
-        answerStreamRegistry.completeSession(sessionId)
     }
 }

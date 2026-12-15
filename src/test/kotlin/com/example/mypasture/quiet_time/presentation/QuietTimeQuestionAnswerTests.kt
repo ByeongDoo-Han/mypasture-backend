@@ -14,23 +14,18 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.nio.charset.StandardCharsets
 import java.util.UUID
 
-/** QT 질문별 답변의 참여 권한, 최신 상태 저장, SSE 전파를 검증하는 통합 테스트입니다. */
+/** QT 질문별 답변의 참여 권한, 최신 상태 저장과 조회를 검증하는 통합 테스트입니다. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = ["app.firebase.enabled=false"])
 class QuietTimeQuestionAnswerTests(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val objectMapper: ObjectMapper,
-    @Autowired private val streamRegistry: QuietTimeAnswerStreamRegistry,
 ) {
     @Test
     fun `참여자는 답변 한 건을 게시 수정하고 목자는 이를 볼 수 있다`() {
@@ -89,44 +84,6 @@ class QuietTimeQuestionAnswerTests(
                 status { isBadRequest() }
                 jsonPath("$.code") { value("INVALID_QUIET_TIME_REQUEST") }
             }
-    }
-
-    @Test
-    fun `답변 수정은 인증된 모임 스트림으로 전달된다`() {
-        val fixture = createJoinedSession()
-        val stream = mockMvc.get("/api/v1/quiet-time/sessions/${fixture.sessionId}/answers/stream") {
-            header("Authorization", "Bearer ${fixture.leaderToken}")
-            accept = MediaType.TEXT_EVENT_STREAM
-        }.andExpect {
-            request { asyncStarted() }
-        }.andReturn()
-
-        saveAnswer(fixture.sessionId, fixture.memberToken, "OBSERVATION", 0, "본문에서 반복되는 단어를 찾았습니다.")
-            .andExpect { status { isOk() } }
-
-        waitUntilStreamContains(stream.response, "answer-updated")
-        waitUntilStreamContains(stream.response, "본문에서 반복되는 단어를 찾았습니다.")
-        streamRegistry.completeSession(fixture.sessionId)
-
-        mockMvc.perform(asyncDispatch(stream))
-            .andExpect(status().isOk)
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("event:answer-updated")))
-    }
-
-    @Test
-    fun `종료된 모임은 새 답변 스트림을 거부한다`() {
-        val fixture = createJoinedSession()
-        mockMvc.post("/api/v1/quiet-time/sessions/${fixture.sessionId}/close") {
-            header("Authorization", "Bearer ${fixture.leaderToken}")
-        }.andExpect { status { isNoContent() } }
-
-        mockMvc.get("/api/v1/quiet-time/sessions/${fixture.sessionId}/answers/stream") {
-            header("Authorization", "Bearer ${fixture.memberToken}")
-            header("Accept", "text/event-stream, application/json")
-        }.andExpect {
-            status { isGone() }
-            jsonPath("$.code") { value("QUIET_TIME_SESSION_CLOSED") }
-        }
     }
 
     private fun saveAnswer(
@@ -202,17 +159,6 @@ class QuietTimeQuestionAnswerTests(
             String(java.util.Base64.getUrlDecoder().decode(token.split(".")[1])),
         )["sub"].asText()
         return UserSession(UUID.fromString(userId), token)
-    }
-
-    private fun waitUntilStreamContains(response: jakarta.servlet.http.HttpServletResponse, expected: String) {
-        val mockResponse = response as org.springframework.mock.web.MockHttpServletResponse
-        repeat(50) {
-            if (mockResponse.getContentAsString(StandardCharsets.UTF_8).contains(expected)) return
-            Thread.sleep(20)
-        }
-        check(mockResponse.getContentAsString(StandardCharsets.UTF_8).contains(expected)) {
-            "SSE response did not contain '$expected': ${mockResponse.getContentAsString(StandardCharsets.UTF_8)}"
-        }
     }
 
     private data class UserSession(val userId: UUID, val token: String)

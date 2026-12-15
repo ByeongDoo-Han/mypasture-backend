@@ -79,16 +79,16 @@ class DailyWordRotationPostgresTests(
         // 합성 원문은 트랜잭션 논리 fixture입니다. 실제 파일 전체 후보 검증은 별도 SourceTests입니다.
         for ((code, entries) in catalog.entries.groupBy { it.bookCode }) {
             val canonical = BibleCatalog.books.single { it.code == code }
-            val book = books.saveAndFlush(BibleBookEntity(version = "KOR1910", code = code, name = canonical.name,
+            val book = books.saveAndFlush(BibleBookEntity(version = BibleCatalog.KRV_VERSION, code = code, name = canonical.name,
                 testament = canonical.testament, displayOrder = canonical.displayOrder))
             for ((chapter, ranges) in entries.groupBy { it.chapter }) {
                 val numbers = ranges.flatMap { (it.verse..it.endVerse).toList() }.distinct()
-                chapters.saveAndFlush(BibleChapterEntity(version = "KOR1910", book = book, chapter = chapter,
+                chapters.saveAndFlush(BibleChapterEntity(version = BibleCatalog.KRV_VERSION, book = book, chapter = chapter,
                     contentStatus = BibleChapterContentStatus.AVAILABLE, verseCount = numbers.size))
                 verses.saveAllAndFlush(numbers.map { number ->
                     val labels = ranges.filter { number in it.verse..it.endVerse }
                         .flatMap { it.topics }.distinct().joinToString(" ") { it.label }
-                    BibleVerseEntity(version = "KOR1910", book = book,
+                    BibleVerseEntity(version = BibleCatalog.KRV_VERSION, book = book,
                         chapter = chapter, verse = number, text = "QA 합성 본문 $code $chapter:$number $labels")
                 })
             }
@@ -97,16 +97,16 @@ class DailyWordRotationPostgresTests(
     }
 
     private fun source(entry: DailyWordRotationEntry, number: Int = entry.verse): BibleVerseEntity {
-        val book = books.findByVersionAndCode("KOR1910", entry.bookCode)!!
-        return verses.findByVersionAndBook_IdAndChapterAndVerse("KOR1910", book.id, entry.chapter, number)!!
+        val book = books.findByVersionAndCode(BibleCatalog.KRV_VERSION, entry.bookCode)!!
+        return verses.findByVersionAndBook_IdAndChapterAndVerse(BibleCatalog.KRV_VERSION, book.id, entry.chapter, number)!!
     }
 
     private fun draft(date: LocalDate, sourceKind: DailyWordSource = DailyWordSource.AI,
         statusKind: DailyWordStatus = DailyWordStatus.DRAFT,
         entry: DailyWordRotationEntry = catalog.candidates(date).first()): DailyWordEntity {
         val verse = source(entry)
-        return words.saveAndFlush(DailyWordEntity(wordDate = date, verseId = verse.id, bibleVersion = "KOR1910",
-            bookCode = entry.bookCode, bookName = books.findByVersionAndCode("KOR1910", entry.bookCode)!!.name,
+        return words.saveAndFlush(DailyWordEntity(wordDate = date, verseId = verse.id, bibleVersion = BibleCatalog.KRV_VERSION,
+            bookCode = entry.bookCode, bookName = books.findByVersionAndCode(BibleCatalog.KRV_VERSION, entry.bookCode)!!.name,
             chapter = entry.chapter, verse = entry.verse, verseText = verse.text, meditation = "이전 안내문",
             actionQuestion = "이전 질문", source = sourceKind, status = statusKind,
             published = statusKind == DailyWordStatus.PUBLISHED, model = "prior-model", promptVersion = "prior-prompt",

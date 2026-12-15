@@ -9,7 +9,6 @@ import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.*
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import java.util.UUID
 
 /** Swagger/OpenAPI 문서화를 controller 구현과 분리하기 위한 큐티목장 API contract입니다. */
@@ -114,13 +113,6 @@ interface QuietTimeApi {
         @AuthenticationPrincipal principal: JwtPrincipal,
         @Parameter(description = "조회하거나 변경할 QT 모임 UUID.") @PathVariable sessionId: UUID,
     ): List<QuietTimeQuestionAnswerResponse>
-
-    @Operation(summary = "QT 답변 실시간 구독", description = "모임의 질문 답변 변경을 SSE로 전송합니다. 연결이 끊기면 일반 조회로 최신 상태를 다시 확인할 수 있습니다.")
-    @GetMapping("/sessions/{sessionId}/answers/stream", produces = ["text/event-stream;charset=UTF-8"])
-    fun streamQuestionAnswers(
-        @AuthenticationPrincipal principal: JwtPrincipal,
-        @Parameter(description = "조회하거나 변경할 QT 모임 UUID.") @PathVariable sessionId: UUID,
-    ): SseEmitter
 
     @Operation(summary = "QT 참여 QR 재발급", description = "모임 목자가 기존 QR을 무효화하고 새 참여 QR을 발급합니다.")
     @PostMapping("/sessions/{sessionId}/qr/reissue")

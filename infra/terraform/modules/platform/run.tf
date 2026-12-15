@@ -31,7 +31,6 @@ locals {
       SMTP_SSL_ENABLED                      = tostring(var.smtp_ssl_enabled)
       ADMIN_EMAIL_LOGIN_ENABLED             = "false"
       QUIET_TIME_INVITE_BASE_URL            = var.quiet_time_invite_base_url
-      QUIET_TIME_REALTIME_REDIS_ENABLED     = "true"
       RATE_LIMIT_ENABLED                    = "true"
       RATE_LIMIT_FAIL_CLOSED                = "true"
       RATE_LIMIT_TRUST_FORWARDED_HEADERS    = "true"
@@ -93,7 +92,6 @@ locals {
     DATABASE_USERNAME                     = var.migration_database_username
     KOR1910_HTML_PATH                     = "/app/data/kor_html"
     BIBLE_IMPORT_ENABLED                  = "true"
-    QUIET_TIME_REALTIME_REDIS_ENABLED     = "false"
     APP_WORKER_ENABLED                    = "false"
     DAILY_WORD_GENERATION_ENABLED         = "false"
     DAILY_WORD_INCIDENT_DETECTION_ENABLED = "false"
@@ -107,7 +105,6 @@ locals {
     APP_EMBEDDING_BACKFILL_ONLY           = "true"
     SPRING_FLYWAY_ENABLED                 = "false"
     BIBLE_IMPORT_ENABLED                  = "false"
-    QUIET_TIME_REALTIME_REDIS_ENABLED     = "false"
     APP_WORKER_ENABLED                    = "false"
     DAILY_WORD_GENERATION_ENABLED         = "false"
     DAILY_WORD_INCIDENT_DETECTION_ENABLED = "false"

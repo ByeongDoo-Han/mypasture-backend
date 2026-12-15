@@ -13,7 +13,6 @@ import com.example.mypasture.config.JwtProperties
 import com.example.mypasture.config.NotificationDeliveryProperties
 import com.example.mypasture.config.OAuthProperties
 import com.example.mypasture.config.QuietTimeQrProperties
-import com.example.mypasture.config.QuietTimeRealtimeProperties
 import com.example.mypasture.config.RateLimitProperties
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.SpringApplication
@@ -39,7 +38,6 @@ import kotlin.system.exitProcess
     NotificationDeliveryProperties::class,
     OAuthProperties::class,
     QuietTimeQrProperties::class,
-    QuietTimeRealtimeProperties::class,
     RateLimitProperties::class,
 )
 class MypastureApplication

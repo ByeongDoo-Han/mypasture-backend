@@ -5,6 +5,7 @@ import com.example.mypasture.daily_word.domain.DailyWordPassageType
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import com.fasterxml.jackson.databind.ObjectMapper
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
@@ -134,6 +135,19 @@ class DailyWordRotationCatalogSourceTests {
             assertEquals(count, cycle.distinct().size, topic.name)
             assertEquals(cycle.first(), catalog.candidates(start.plusWeeks(count.toLong())).first().id)
             assertEquals(catalog.themedEntries.getValue(topic).map { it.id }.toSet(), cycle.toSet())
+        }
+    }
+
+    @Test
+    fun `새 게시 후보는 모두 번들 KRV 원문에 있고 해당 주제 표현을 포함한다`() {
+        val krv = javaClass.getResourceAsStream("/bible/krv.json").use { ObjectMapper().readTree(it) }["books"]
+        catalog.themedEntries.forEach { (topic, entries) ->
+            entries.forEach { entry ->
+                val text = krv[entry.bookCode]?.get(entry.chapter.toString())
+                    ?.firstOrNull { it[0].asInt() == entry.verse }?.get(1)?.asText()
+                assertFalse(text.isNullOrBlank(), "KRV verse missing: ${entry.id}")
+                assertTrue(topic.appearsIn(text!!), "KRV verse lacks ${topic.name}: ${entry.id}")
+            }
         }
     }
 

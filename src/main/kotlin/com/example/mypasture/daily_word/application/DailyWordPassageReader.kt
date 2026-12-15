@@ -1,5 +1,6 @@
 package com.example.mypasture.daily_word.application
 
+import com.example.mypasture.bible.domain.BibleCatalog
 import com.example.mypasture.bible.domain.BibleVerseEntity
 import com.example.mypasture.bible.infrastructure.BibleBookEntityRepository
 import com.example.mypasture.bible.infrastructure.BibleVerseEntityRepository
@@ -14,7 +15,7 @@ class DailyWordPassageReader(
     private val verses: BibleVerseEntityRepository,
 ) {
     fun read(entry: DailyWordRotationEntry): VerifiedDailyWordPassage? =
-        read("KOR1910", entry.bookCode, entry.chapter, entry.verse, entry.endVerse)
+        read(BibleCatalog.KRV_VERSION, entry.bookCode, entry.chapter, entry.verse, entry.endVerse)
 
     private fun read(version: String, bookCode: String, chapter: Int, start: Int, end: Int): VerifiedDailyWordPassage? {
         if (start < 1 || end < start) return null

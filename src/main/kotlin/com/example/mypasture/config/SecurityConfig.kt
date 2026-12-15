@@ -83,10 +83,6 @@ class SecurityConfig {
                     ),
                     AndRequestMatcher(
                         DispatcherTypeRequestMatcher(DispatcherType.ASYNC),
-                        AntPathRequestMatcher("/api/v1/quiet-time/sessions/*/answers/stream", "GET"),
-                    ),
-                    AndRequestMatcher(
-                        DispatcherTypeRequestMatcher(DispatcherType.ASYNC),
                         AntPathRequestMatcher("/api/v1/quiet-time/passages/*/question-generations", "POST"),
                     ),
                 ).permitAll()

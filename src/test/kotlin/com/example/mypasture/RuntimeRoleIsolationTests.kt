@@ -5,7 +5,6 @@ import com.example.mypasture.config.CorsProperties
 import com.example.mypasture.config.SecurityConfig
 import com.example.mypasture.daily_word.infrastructure.DailyWordIncidentEmailWorker
 import com.example.mypasture.notification.infrastructure.NotificationDispatchJob
-import com.example.mypasture.quiet_time.presentation.QuietTimeAnswerStreamRegistry
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -16,7 +15,7 @@ import org.springframework.context.ApplicationContext
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
 
-/** Cloud Run API에서 배치 작업이 중복 실행되지 않고 SSE heartbeat만 유지되는지 검증합니다. */
+/** Cloud Run API에서 배치 작업이 중복 실행되지 않는지 검증합니다. */
 @SpringBootTest(
     properties = [
         "app.worker.enabled=false",
@@ -30,7 +29,6 @@ class RuntimeRoleIsolationTests(
         assertThat(context.getBeansOfType(AuthTokenCleanupJob::class.java)).isEmpty()
         assertThat(context.getBeansOfType(DailyWordIncidentEmailWorker::class.java)).isEmpty()
         assertThat(context.getBeansOfType(NotificationDispatchJob::class.java)).isEmpty()
-        assertThat(context.getBeansOfType(QuietTimeAnswerStreamRegistry::class.java)).hasSize(1)
     }
 
     @Test

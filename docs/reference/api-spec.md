@@ -1157,7 +1157,7 @@ QR 상태는 SCHEDULED, OPEN, EXPIRED, REVOKED, CLOSED입니다.
 
 범위와 소유권 정책: [고정 목장 및 일회성 QT 정책](../domain/quiet-time-session-scope-policy.ko.md)
 
-### 7.10 큐티 질문별 실시간 답변
+### 7.10 큐티 질문별 답변
 
 Status: IMPLEMENTED
 
@@ -1166,10 +1166,9 @@ Status: IMPLEMENTED
 ```http
 PUT /api/v1/quiet-time/sessions/{sessionId}/answers/{category}/{questionIndex}
 GET /api/v1/quiet-time/sessions/{sessionId}/answers
-GET /api/v1/quiet-time/sessions/{sessionId}/answers/stream
 ```
 
-`category`는 `OBSERVATION`, `MEDITATION`, `SHARING` 중 하나이며 답변 본문은 1자 이상 2,000자 이하입니다. 저장 응답과 `answer-updated` SSE 이벤트는 다음 형식을 사용합니다.
+`category`는 `OBSERVATION`, `MEDITATION`, `SHARING` 중 하나이며 답변 본문은 1자 이상 2,000자 이하입니다. 저장 응답과 조회 목록의 각 항목은 다음 형식을 사용합니다.
 
 ```json
 {
@@ -1186,7 +1185,7 @@ GET /api/v1/quiet-time/sessions/{sessionId}/answers/stream
 }
 ```
 
-SSE는 연결 중 변경을 빠르게 전달하는 채널이며 영속 메시지 큐가 아닙니다. 모바일은 최초 연결과 재연결 때 `GET .../answers` 스냅샷을 다시 조회해 연결 중 유실 가능성을 복구합니다. 운영 환경의 여러 백엔드 인스턴스는 Redis Pub/Sub으로 이벤트를 팬아웃하고, DB 커밋이 완료된 답변만 발행합니다.
+답변은 작성 후 등록하면 PostgreSQL에 저장되고, 다른 참여자는 `GET .../answers`로 조회합니다. 실시간 SSE와 Redis Pub/Sub 전달은 사용하지 않으므로 클라이언트는 화면 진입, 포커스 복귀, 새로고침 때 목록을 다시 조회합니다.
 
 
 ## 8. Prayer API

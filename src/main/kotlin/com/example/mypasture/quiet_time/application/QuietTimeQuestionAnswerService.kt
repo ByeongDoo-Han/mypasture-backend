@@ -10,7 +10,6 @@ import com.example.mypasture.quiet_time.domain.QuietTimeSessionStatus
 import com.example.mypasture.quiet_time.infrastructure.QuietTimeParticipantRepository
 import com.example.mypasture.quiet_time.infrastructure.QuietTimeQuestionAnswerRepository
 import com.example.mypasture.quiet_time.infrastructure.QuietTimeSessionRepository
-import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -22,7 +21,6 @@ class QuietTimeQuestionAnswerService(
     private val sessionRepository: QuietTimeSessionRepository,
     private val participantRepository: QuietTimeParticipantRepository,
     private val answerRepository: QuietTimeQuestionAnswerRepository,
-    private val eventPublisher: ApplicationEventPublisher,
     private val moderationVisibility: ModerationVisibilityService,
     private val contentGuard: UserGeneratedContentGuard,
 ) {
@@ -61,9 +59,7 @@ class QuietTimeQuestionAnswerService(
             updatedAt = now,
         )
         answer.update(authorDisplayName, normalizedContent, now)
-        val view = answerRepository.saveAndFlush(answer).toView()
-        eventPublisher.publishEvent(QuietTimeAnswerChangedEvent(view))
-        return view
+        return answerRepository.saveAndFlush(answer).toView()
     }
 
     @Transactional(readOnly = true)
@@ -77,13 +73,6 @@ class QuietTimeQuestionAnswerService(
             .filterNot { it.id in hiddenIds || (it.userId != null && it.userId in blockedUserIds) }
             .map(QuietTimeQuestionAnswerEntity::toView)
             .toList()
-    }
-
-    @Transactional(readOnly = true)
-    fun requireReadAccess(sessionId: UUID, userId: UUID) {
-        val session = findSession(sessionId)
-        requireParticipantOrLeader(session, userId)
-        if (session.status == QuietTimeSessionStatus.CLOSED) throw QuietTimeSessionClosedException()
     }
 
     private fun findSession(sessionId: UUID): QuietTimeSessionEntity =
@@ -129,9 +118,6 @@ data class QuietTimeQuestionAnswerView(
     val createdAt: Instant,
     val updatedAt: Instant,
 )
-
-/** 커밋 후 동일 QT 모임 구독자에게 전달할 답변 변경 이벤트입니다. */
-data class QuietTimeAnswerChangedEvent(val answer: QuietTimeQuestionAnswerView)
 
 fun QuietTimeQuestionAnswerEntity.toView() =
     QuietTimeQuestionAnswerView(

@@ -5,6 +5,7 @@ import com.example.mypasture.config.CorsProperties
 import com.example.mypasture.config.SecurityConfig
 import com.example.mypasture.daily_word.infrastructure.DailyWordIncidentEmailWorker
 import com.example.mypasture.notification.infrastructure.NotificationDispatchJob
+import com.example.mypasture.worker.WorkerTickController
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -29,6 +30,7 @@ class RuntimeRoleIsolationTests(
         assertThat(context.getBeansOfType(AuthTokenCleanupJob::class.java)).isEmpty()
         assertThat(context.getBeansOfType(DailyWordIncidentEmailWorker::class.java)).isEmpty()
         assertThat(context.getBeansOfType(NotificationDispatchJob::class.java)).isEmpty()
+        assertThat(context.getBeansOfType(WorkerTickController::class.java)).isEmpty()
     }
 
     @Test

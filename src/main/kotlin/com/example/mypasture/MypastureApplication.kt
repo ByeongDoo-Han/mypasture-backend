@@ -18,12 +18,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.SpringApplication
 import org.springframework.boot.WebApplicationType
 import org.springframework.boot.context.properties.EnableConfigurationProperties
-import org.springframework.scheduling.annotation.EnableScheduling
 import kotlin.system.exitProcess
 
 /** Spring Boot 애플리케이션의 시작점이며 전체 `com.example.mypasture` 하위 패키지를 스캔합니다. */
 @SpringBootApplication
-@EnableScheduling
 @EnableConfigurationProperties(
     AiProperties::class,
     AdminEmailLoginProperties::class,

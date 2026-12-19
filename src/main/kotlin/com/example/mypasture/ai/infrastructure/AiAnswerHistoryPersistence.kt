@@ -14,7 +14,6 @@ import org.springframework.data.domain.Page
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -204,7 +203,6 @@ class AiAnswerHistoryCleanupService(
 @Component
 @ConditionalOnProperty(prefix = "app.worker", name = ["enabled"], havingValue = "true")
 class AiAnswerHistoryCleanupJob(private val cleanupService: AiAnswerHistoryCleanupService) {
-    @Scheduled(cron = "0 30 3 * * *")
     fun deleteExpired() {
         while (cleanupService.clearExpiredSnapshots() == 500) { /* 최대 500개 문맥씩 파기합니다. */ }
         while (cleanupService.deleteExpired() == 500) { /* 한 배치씩 트랜잭션을 마칩니다. */ }

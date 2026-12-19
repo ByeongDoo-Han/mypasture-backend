@@ -13,7 +13,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.data.domain.PageRequest
 import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.transaction.support.TransactionTemplate
 import java.nio.charset.StandardCharsets
@@ -59,7 +58,6 @@ class DailyWordIncidentMonitor(
     private val service: DailyWordIncidentService,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    @Scheduled(cron = "\${app.daily-word.incident-detection-cron:0 */10 * * * *}")
     fun detect() {
         // Kotlin 기본 인자 호출이 Spring proxy 필드를 참조하지 않도록 시각을 명시적으로 전달합니다.
         runCatching { service.scan(Instant.now(clock)) }
@@ -131,7 +129,6 @@ class DailyWordIncidentEmailWorker(
     private val transactionTemplate: TransactionTemplate,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    @Scheduled(fixedDelayString = "\${app.daily-word.incident-email-poll-delay-ms:30000}")
     fun deliver() {
         if (properties.incidentEmailDelivery == "disabled") return
         claimBatch().forEach { claim ->

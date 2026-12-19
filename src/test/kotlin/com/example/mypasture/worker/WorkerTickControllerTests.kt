@@ -19,4 +19,14 @@ class WorkerTickControllerTests(@Autowired private val mockMvc: MockMvc) {
             jsonPath("$.ran[?(@ == 'rate-limit-cleanup')]") { doesNotExist() }
         }
     }
+
+    @Test
+    fun `늦게 도착한 tick은 Cloud Scheduler 예약 시각 기준으로 작업을 고른다`() {
+        mockMvc.post("/internal/worker/tick") {
+            header("X-CloudScheduler-ScheduleTime", "2026-12-19T03:10:00Z")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.ran[?(@ == 'ai-receipt-expire')]") { exists() }
+        }
+    }
 }

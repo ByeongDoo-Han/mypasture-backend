@@ -5,10 +5,6 @@ services:
     cpus: 2.0
     ports: !override
       - "127.0.0.1:15432:5432"
-  redis:
-    container_name: !reset null
-    ports: !override
-      - "127.0.0.1:16379:6379"
   backend:
     container_name: !reset null
     cpus: 2.0

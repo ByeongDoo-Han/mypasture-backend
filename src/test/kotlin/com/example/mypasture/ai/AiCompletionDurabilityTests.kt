@@ -65,7 +65,7 @@ class AiCompletionDurabilityTests(
         val answers = ConcurrentHashMap<UUID, GroundedAnswer>()
         override fun get(userId: UUID, question: String, cacheScope: String) = answers[userId]
         override fun put(userId: UUID, question: String, cacheScope: String, answer: GroundedAnswer): Unit =
-            throw IllegalStateException("Simulated Redis write failure")
+            throw IllegalStateException("Simulated cache write failure")
         override fun evictUser(userId: UUID) { answers.remove(userId) }
     }
     companion object { private const val QUESTION = "창세기 1장 1절을 설명해주세요" }

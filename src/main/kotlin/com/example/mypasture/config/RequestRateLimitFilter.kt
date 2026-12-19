@@ -6,8 +6,6 @@ import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
-import org.springframework.data.redis.core.StringRedisTemplate
-import org.springframework.data.redis.core.script.DefaultRedisScript
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.security.core.context.SecurityContextHolder
@@ -15,11 +13,12 @@ import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
+import java.time.Instant
 
-/** Redis 원자 연산으로 인증 brute force, 짧은 참여 코드 추측, AI 과다 호출을 제한합니다. */
+/** PostgreSQL 창별 카운터로 인증 brute force, 짧은 참여 코드 추측, AI 과다 호출을 제한합니다. */
 @Component
-class RedisRequestRateLimitFilter(
-    private val redis: StringRedisTemplate,
+class RequestRateLimitFilter(
+    private val counter: JdbcRateLimitCounter,
     private val properties: RateLimitProperties,
 ) : OncePerRequestFilter() {
     override fun shouldNotFilter(request: HttpServletRequest): Boolean =
@@ -29,10 +28,11 @@ class RedisRequestRateLimitFilter(
         val policy = policyFor(request) ?: return filterChain.doFilter(request, response)
         val identity = if (policy.authenticatedScope) authenticatedUserId() ?: clientAddress(request) else clientAddress(request)
         val bucket = System.currentTimeMillis() / (properties.windowSeconds * 1_000)
+        val windowEnd = Instant.ofEpochMilli((bucket + 1) * properties.windowSeconds * 1_000)
         val key = "rate:${policy.scope}:${digest(identity)}:$bucket"
 
         val count = runCatching {
-            redis.execute(INCREMENT_SCRIPT, listOf(key), properties.windowSeconds.toString())
+            counter.increment(key, windowEnd)
         }.onFailure { rateLimitLogger.error("Rate limit store is unavailable", it) }.getOrNull()
 
         if (count == null) {
@@ -91,11 +91,6 @@ class RedisRequestRateLimitFilter(
     private data class Policy(val scope: String, val limit: Long, val authenticatedScope: Boolean = false)
 
     companion object {
-        private val rateLimitLogger = LoggerFactory.getLogger(RedisRequestRateLimitFilter::class.java)
-        private val INCREMENT_SCRIPT = DefaultRedisScript(
-            "local count = redis.call('INCR', KEYS[1]); " +
-                "if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; return count",
-            Long::class.java,
-        )
+        private val rateLimitLogger = LoggerFactory.getLogger(RequestRateLimitFilter::class.java)
     }
 }

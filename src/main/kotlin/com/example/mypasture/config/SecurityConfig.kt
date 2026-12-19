@@ -57,7 +57,7 @@ class SecurityConfig {
     fun securityFilterChain(
         http: HttpSecurity,
         jwtAuthenticationFilter: JwtAuthenticationFilter,
-        redisRequestRateLimitFilter: RedisRequestRateLimitFilter,
+        requestRateLimitFilter: RequestRateLimitFilter,
         restAuthenticationEntryPoint: RestAuthenticationEntryPoint,
         restAccessDeniedHandler: RestAccessDeniedHandler,
         corsConfigurationSource: CorsConfigurationSource,
@@ -125,6 +125,6 @@ class SecurityConfig {
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
-            .addFilterAfter(redisRequestRateLimitFilter, JwtAuthenticationFilter::class.java)
+            .addFilterAfter(requestRateLimitFilter, JwtAuthenticationFilter::class.java)
             .build()
 }

@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -133,9 +132,7 @@ class AiRequestReceiptMaintenanceService(
 class AiRequestReceiptMaintenanceJob(
     private val maintenanceService: AiRequestReceiptMaintenanceService,
 ) {
-    @Scheduled(fixedDelayString = "\${app.ai.idempotency-recovery-delay-ms:60000}")
     fun failStalePendingRequests() = maintenanceService.failStalePendingRequests()
 
-    @Scheduled(cron = "0 10 3 * * *")
     fun removeExpiredRequestData() = maintenanceService.removeExpiredRequestData()
 }

@@ -18,7 +18,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.stereotype.Repository
 import org.springframework.stereotype.Component
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.transaction.annotation.Transactional
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -265,7 +264,6 @@ class JdbcAiUsageAdapter(
 /** 개인정보 처리방침의 1년 보유기간에 맞춰 만료된 AI 사용량·비용 기록을 매일 삭제합니다. */
 @Component
 class AiUsageLogCleanupJob(private val repository: AiUsageLogRepository) {
-    @Scheduled(cron = "0 40 3 * * *")
     @Transactional
     fun deleteExpiredUsageLogs() {
         repository.deleteAllByCreatedAtBefore(Instant.now().minusSeconds(365L * 24 * 60 * 60))

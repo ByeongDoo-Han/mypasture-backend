@@ -9,7 +9,7 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** 기록 검사에서 Redis 장애와 분리해 캐시 응답 경로를 재현하고 실제 DB를 선택합니다. */
+/** 기록 검사에서 외부 저장소와 분리해 캐시 응답 경로를 재현하고 실제 DB를 선택합니다. */
 @TestConfiguration
 class AiHistoryTestConfiguration {
     @Bean

@@ -11,7 +11,6 @@ locals {
       SMTP_USERNAME = "smtp-username"
       SMTP_PASSWORD = "smtp-password"
     } : {},
-    var.redis_auth_enabled ? { REDIS_PASSWORD = "redis-password" } : {},
   )
 
   # 관리자 코드의 키와 추가 SMTP 자격증명은 API에만 전달합니다.
@@ -35,22 +34,12 @@ locals {
     toset(values(local.api_secret_env)),
     toset(values(local.migration_secret_env)),
     toset([
-      "redis-ca-certificate",
-      "redis-server-certificate",
-      "redis-server-key",
       "smtp-username",
       "smtp-password",
       "admin-email-login-hmac-secret",
     ]),
     var.firebase_enabled ? toset(["firebase-service-account"]) : toset([]),
   )
-}
-
-resource "google_secret_manager_secret_version" "redis_ca" {
-  count = local.memorystore_enabled ? 1 : 0
-
-  secret      = google_secret_manager_secret.runtime["redis-ca-certificate"].id
-  secret_data = google_redis_instance.main[0].server_ca_certs[0].cert
 }
 
 resource "google_secret_manager_secret" "runtime" {
@@ -67,10 +56,7 @@ resource "google_secret_manager_secret" "runtime" {
 }
 
 resource "google_secret_manager_secret_iam_member" "runtime" {
-  for_each = {
-    for id, secret in google_secret_manager_secret.runtime : id => secret
-    if !contains(["redis-server-certificate", "redis-server-key"], id)
-  }
+  for_each = google_secret_manager_secret.runtime
 
   project   = var.project_id
   secret_id = each.value.secret_id

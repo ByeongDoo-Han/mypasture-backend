@@ -20,11 +20,6 @@ module "platform" {
   database_availability_type      = "REGIONAL"
   database_disk_size_gb           = 50
   database_deletion_protection    = true
-  redis_backend                   = var.redis_backend
-  provision_redis_vm              = var.provision_redis_vm
-  retain_memorystore              = var.retain_memorystore
-  redis_tier                      = "STANDARD_HA"
-  redis_memory_size_gb            = 1
   api_min_instances               = 1
   api_max_instances               = 10
   cors_allowed_origins            = var.cors_allowed_origins

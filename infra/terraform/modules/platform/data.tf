@@ -65,36 +65,3 @@ resource "google_sql_database" "application" {
   name     = var.database_name
   instance = google_sql_database_instance.main.name
 }
-
-resource "google_redis_instance" "main" {
-  count = local.memorystore_enabled ? 1 : 0
-
-  project                 = var.project_id
-  name                    = "${local.resource_prefix}-redis"
-  display_name            = "My Pasture ${var.environment} Redis"
-  region                  = var.region
-  tier                    = var.redis_tier
-  memory_size_gb          = var.redis_memory_size_gb
-  redis_version           = "REDIS_7_2"
-  authorized_network      = google_compute_network.main.id
-  connect_mode            = "PRIVATE_SERVICE_ACCESS"
-  auth_enabled            = var.redis_auth_enabled
-  transit_encryption_mode = "SERVER_AUTHENTICATION"
-
-  maintenance_policy {
-    weekly_maintenance_window {
-      day = "SUNDAY"
-      start_time {
-        hours   = 18
-        minutes = 0
-        seconds = 0
-        nanos   = 0
-      }
-    }
-  }
-
-  depends_on = [
-    google_project_service.required,
-    google_service_networking_connection.private_services,
-  ]
-}

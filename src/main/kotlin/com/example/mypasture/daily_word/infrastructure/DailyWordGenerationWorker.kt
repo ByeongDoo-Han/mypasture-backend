@@ -16,7 +16,6 @@ import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.data.domain.PageRequest
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
@@ -38,7 +37,6 @@ class DailyWordGenerationWorker(
     private val transactionTemplate: TransactionTemplate,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    @Scheduled(cron = "\${app.daily-word.generation-cron:0 0 18 * * *}", zone = "\${app.daily-word.generation-zone:Asia/Seoul}")
     fun queueTomorrow() {
         if (properties.rotationEnabled) return
         val zone = ZoneId.of(properties.generationZone)
@@ -47,7 +45,6 @@ class DailyWordGenerationWorker(
             .onFailure { logger.warn("Daily word schedule queue failed for date={}: {}", targetDate, it.message) }
     }
 
-    @Scheduled(fixedDelayString = "\${app.daily-word.poll-delay-ms:5000}")
     suspend fun processNext() = withContext(Dispatchers.IO) {
         if (properties.rotationEnabled) return@withContext
         val claim = claimNext() ?: return@withContext

@@ -4,14 +4,13 @@
 
 AI 목자 요청은 모바일에 저장된 성경이 아니라 서버의 검증된 성경 DB와 pgvector index를 사용합니다.
 
-1. Redis에서 동일 질문 답변을 확인합니다.
-2. 질문을 상담, 본문 설명, 기도문, 말씀 추천, 묵상, 일반 Q&A 의도로 분류합니다.
-3. 사용자가 권·장·절을 적었다면 실제 DB 위치를 해석하고, 그 외 질문은 의도별 의미 검색 문장으로 정제합니다.
-4. 검색 문장을 `OPENAI_EMBEDDING_MODEL`로 embedding 합니다.
-5. 같은 모델과 차원의 `bible_embeddings`에서 cosine similarity Top-K를 조회합니다. 명시한 권·장은 검색 범위로 적용합니다.
-6. `bible_verses`, `bible_books`와 조인한 실제 절 ID와 본문만 RAG context로 만듭니다.
-7. LLM 응답의 `[verseId]`와 장·절을 streaming 전송 직전에 검증합니다.
-8. 질문 의도, 검색 전략, embedding, prompt, completion 토큰과 각각의 예상 비용을 저장합니다.
+1. 질문을 상담, 본문 설명, 기도문, 말씀 추천, 묵상, 일반 Q&A 의도로 분류합니다.
+2. 사용자가 권·장·절을 적었다면 실제 DB 위치를 해석하고, 그 외 질문은 의도별 의미 검색 문장으로 정제합니다.
+3. 검색 문장을 `OPENAI_EMBEDDING_MODEL`로 embedding 합니다.
+4. 같은 모델과 차원의 `bible_embeddings`에서 cosine similarity Top-K를 조회합니다. 명시한 권·장은 검색 범위로 적용합니다.
+5. `bible_verses`, `bible_books`와 조인한 실제 절 ID와 본문만 RAG context로 만듭니다.
+6. LLM 응답의 `[verseId]`와 장·절을 streaming 전송 직전에 검증합니다.
+7. 질문 의도, 검색 전략, embedding, prompt, completion 토큰과 각각의 예상 비용을 저장합니다.
 
 질문 이해 단계는 규칙 기반 의도 분류와 embedding 의미 검색을 조합합니다. 별도의 GPT 호출로 검색어를 만들지
 않으므로 사용자 요청당 호출 수, 지연 시간과 비용을 늘리지 않으며, GPT가 존재하지 않는 장·절을 검색 조건으로
@@ -100,7 +99,7 @@ OpenAI Embeddings API는 문자열 배열 입력과 `dimensions` 옵션을 지�
 ## 장애 정책
 
 - OpenAI embedding 호출은 timeout과 최대 3회 retry를 적용합니다.
-- Redis 장애는 캐시 없이 계속 진행하지만 pgvector 또는 embedding 장애는 운영에서 숨기지 않습니다.
+- AI 답변 캐시는 사용하지 않습니다. pgvector 또는 embedding 장애는 운영에서 숨기지 않습니다.
 - 검색 근거가 없거나 LLM citation 검증에 실패하면 답변을 저장하거나 캐싱하지 않습니다.
 - API Key는 서버 Secret Manager에만 두고 모바일 앱과 관리자 프론트에는 전달하지 않습니다.
 - 질문 원문은 usage log에 저장하지 않고 SHA-256 hash만 저장합니다.

@@ -744,7 +744,6 @@ Rules:
 - Classify the question as counseling, Bible explanation, prayer, verse recommendation, devotional, or Bible Q&A before retrieval
 - Resolve an explicit book/chapter/verse from the Bible DB before semantic search
 - Store prompt tokens, completion tokens, estimated cost
-- Redis cache should be checked before OpenAI call
 - Response contract: `assistant-response-v2`
 - Free: one-shot answer, verified scripture blocks, and a recommended prayer
 - Premium: the same response contract plus an encrypted, expiring guided conversation and one focused follow-up question
@@ -1151,7 +1150,7 @@ QT 세션은 고정 목장 소속 `PASTURE`와 목장 없이 생성자에게 귀
 
 QR 상태는 SCHEDULED, OPEN, EXPIRED, REVOKED, CLOSED입니다.
 
-`POST /api/v1/quiet-time/join-codes/resolve`는 JWT가 필요하며 `{"joinCode":"ABC234"}`를 받아 기존 `QuietTimeSessionResponse`를 반환합니다. 서버는 앞뒤 공백과 소문자를 정규화하고 사용자별 Redis rate limit으로 코드 추측을 제한합니다.
+`POST /api/v1/quiet-time/join-codes/resolve`는 JWT가 필요하며 `{"joinCode":"ABC234"}`를 받아 기존 `QuietTimeSessionResponse`를 반환합니다. 서버는 앞뒤 공백과 소문자를 정규화하고 사용자별 rate limit(PostgreSQL)으로 코드 추측을 제한합니다.
 
 상세 정책: [큐티 모임 QR 만료 및 폐기 정책](../domain/quiet-time-qr-policy.ko.md)
 

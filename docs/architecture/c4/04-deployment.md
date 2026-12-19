@@ -18,14 +18,13 @@ flowchart TB
         IAP["Cloud Run direct IAP"]
         Admin["Cloud Run Admin Service"]
         SQL[("Private Cloud SQL PostgreSQL")]
-        Redis[("Redis VM / Memorystore option")]
+        Scheduler["Cloud Scheduler\n매분 worker tick"]
         Secrets["Secret Manager"]
 
         Migration --> SQL
         Worker --> SQL
-        Worker --> Redis
+        Scheduler -->|OIDC POST /internal/worker/tick| Worker
         API --> SQL
-        API --> Redis
         Backfill --> SQL
         IAP --> Admin
         Admin -->|HTTPS only| API

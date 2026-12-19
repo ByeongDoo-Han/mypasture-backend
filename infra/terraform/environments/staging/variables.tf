@@ -62,47 +62,6 @@ variable "deploy_services" {
   default     = false
 }
 
-variable "redis_backend" {
-  description = "Redis backend selected for staging migration."
-  type        = string
-  default     = "vm"
-
-  validation {
-    condition     = contains(["vm", "memorystore"], var.redis_backend)
-    error_message = "redis_backend must be vm or memorystore."
-  }
-}
-
-variable "provision_redis_vm" {
-  description = "Create the Redis VM before switching the active backend."
-  type        = bool
-  default     = false
-}
-
-variable "retain_memorystore" {
-  description = "Retain Memorystore until the VM backend passes migration checks."
-  type        = bool
-  default     = false
-}
-
-variable "redis_machine_type" {
-  description = "Staging Redis VM machine type."
-  type        = string
-  default     = "e2-micro"
-}
-
-variable "redis_maxmemory_mb" {
-  description = "Staging Redis data memory limit in MiB."
-  type        = number
-  default     = 384
-}
-
-variable "redis_maxclients" {
-  description = "Staging Redis maximum simultaneous clients."
-  type        = number
-  default     = 500
-}
-
 variable "cors_allowed_origins" {
   description = "Exact staging browser origins."
   type        = string
@@ -222,18 +181,6 @@ variable "api_extra_secret_environment" {
   default     = {}
 }
 
-
-variable "worker_on_vm" {
-  description = "Run the worker on the Redis VM instead of Cloud Run."
-  type        = bool
-  default     = false
-}
-
-variable "deploy_service_account_email" {
-  description = "GitHub deploy service account allowed to roll the worker VM image."
-  type        = string
-  default     = ""
-}
 
 variable "edge_proxy_enabled" {
   description = "Serve the API through the Cloudflare Worker edge proxy."

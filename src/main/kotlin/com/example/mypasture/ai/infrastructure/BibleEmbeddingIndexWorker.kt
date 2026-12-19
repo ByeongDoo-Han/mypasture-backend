@@ -4,7 +4,6 @@ import com.example.mypasture.ai.application.BibleEmbeddingIndexService
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
 /** 운영자가 활성화한 동안 성경 embedding을 작은 batch로 채우고 완료 후 유휴 상태를 유지합니다. */
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Component
 class BibleEmbeddingIndexWorker(
     private val indexService: BibleEmbeddingIndexService,
 ) {
-    @Scheduled(fixedDelayString = "\${app.ai.embedding-index-poll-delay-ms:10000}")
     suspend fun indexNextBatch() {
         try {
             val summary = indexService.indexNextBatchAsync()

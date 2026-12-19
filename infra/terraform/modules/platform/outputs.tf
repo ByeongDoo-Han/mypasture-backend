@@ -48,11 +48,6 @@ output "database_private_ip" {
   value       = google_sql_database_instance.main.private_ip_address
 }
 
-output "redis_host" {
-  description = "Private Redis endpoint selected by redis_backend."
-  value       = local.redis_host
-}
-
 output "runtime_secret_ids" {
   description = "Secret containers that must receive values before runtime deployment."
   value       = { for key, secret in google_secret_manager_secret.runtime : key => secret.secret_id }

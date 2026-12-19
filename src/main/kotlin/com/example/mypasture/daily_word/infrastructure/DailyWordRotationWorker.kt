@@ -4,7 +4,6 @@ import com.example.mypasture.config.DailyWordProperties
 import com.example.mypasture.daily_word.application.DailyWordRotationService
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.LocalDate
@@ -17,7 +16,6 @@ class DailyWordRotationWorker(
     private val properties: DailyWordProperties,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    @Scheduled(fixedDelayString = "\${app.daily-word.rotation-poll-delay-ms:30000}")
     fun prepare() {
         if (!properties.generationEnabled) return
         val today = LocalDate.now(clock.withZone(DailyWordRotationService.SEOUL))

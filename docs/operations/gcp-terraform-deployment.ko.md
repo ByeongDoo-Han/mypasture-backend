@@ -7,13 +7,13 @@ My Pasture 백엔드는 같은 불변 Docker 이미지를 네 가지 실행 단�
 | 실행 단위 | 역할 | 확장 정책 |
 |---|---|---|
 | Cloud Run API | REST, AI streaming, QT SSE | 요청량에 따라 자동 확장 |
-| Cloud Run worker | 알림, 이메일 outbox, 오늘의 말씀, 정리 작업 | 최소/최대 1개 |
+| Cloud Run worker | 알림, 이메일 outbox, 오늘의 말씀, 정리 작업 | Cloud Scheduler가 매분 호출, 최소 0개·최대 1개 |
 | Cloud Run migration Job | Flyway, JPA schema 검증, 1910 성경 멱등 적재 후 종료 | 배포마다 먼저 1회 실행 |
 | Cloud Run embedding-backfill Job | 전체 성경 절의 pgvector embedding 생성 | 최초 적재 또는 모델 변경 시 명시적으로 실행 |
 | Cloud Run Admin | Next.js 관리자 화면과 BFF | direct IAP, 최소 0개, 최대 1~2개 |
 
-운영 데이터는 Cloud SQL PostgreSQL 17과 pgvector에 저장합니다. Redis 캐시, rate limit, Pub/Sub은 외부 IP가 없는 Compute Engine VM의 TLS Docker Redis를 사용합니다. 운영 API는 외부 HTTPS Load Balancer와 Cloud Armor를 통과하고 Cloud Run 기본 URL 직접 접근은 차단합니다.
-Admin은 DB와 Redis에 직접 접근하지 않고 HTTPS API만 호출하며, Cloud Run direct IAP와 백엔드 `ADMIN` 역할로 이중 보호합니다.
+운영 데이터는 Cloud SQL PostgreSQL 17과 pgvector에 저장합니다. 요청 rate limit도 PostgreSQL(`rate_limit_buckets`)에 기록하며 Redis는 사용하지 않습니다. 운영 API는 외부 HTTPS Load Balancer와 Cloud Armor를 통과하고 Cloud Run 기본 URL 직접 접근은 차단합니다.
+Admin은 DB에 직접 접근하지 않고 HTTPS API만 호출하며, Cloud Run direct IAP와 백엔드 `ADMIN` 역할로 이중 보호합니다.
 
 ## 2. 배포 전 준비
 
@@ -76,7 +76,7 @@ terraform plan -out=bootstrap.tfplan
 terraform apply bootstrap.tfplan
 ```
 
-이 단계는 VPC, Cloud SQL, Redis VM, backend/admin Artifact Registry, secret container, runtime service account를 생성하지만 아직 Cloud Run을 만들지 않습니다.
+이 단계는 VPC, Cloud SQL, backend/admin Artifact Registry, secret container, runtime service account를 생성하지만 아직 Cloud Run을 만들지 않습니다.
 
 ## 5. DB 계정과 extension 준비
 
@@ -115,23 +115,9 @@ Terraform output의 `secret_ids` 목록을 기준으로 값을 등록합니다. 
 gcloud secrets versions add SECRET_ID --data-file=-
 ```
 
-입력 후 `Ctrl+D`로 종료합니다. 필수 secret은 application/migration DB password, Redis password, JWT secret, OpenAI API key, AI privacy hash secret, 쿠폰 코드 pepper, SMTP 계정, email verification HMAC secret입니다. FCM을 켠 경우 Firebase service account JSON도 필요합니다.
+입력 후 `Ctrl+D`로 종료합니다. 필수 secret은 application/migration DB password, JWT secret, OpenAI API key, AI privacy hash secret, 쿠폰 코드 pepper, SMTP 계정, email verification HMAC secret입니다. FCM을 켠 경우 Firebase service account JSON도 필요합니다.
 
 실제 SMTP가 준비되지 않은 staging은 이메일 인증과 비밀번호 재설정을 `log`, 오늘의 말씀 장애 메일을 `disabled`로 배포합니다. 이 경우 SMTP username/password version은 필요하지 않으며, production은 기본값인 `smtp`와 검증된 발신자 및 실제 Secret version을 사용해야 합니다. 로그 전달은 인증 코드를 애플리케이션 로그에 남기므로 staging 접근 권한도 운영자에게만 제한합니다.
-
-Redis VM에는 별도 CA, 서버 인증서, 서버 개인키가 필요합니다. 서버 인증서 SAN에는 Terraform의 `redis_internal_ip`와 VM 이름을 포함합니다. 비밀번호와 개인키는 명령 인자, Terraform 변수, Terraform state에 넣지 않고 Secret Manager version으로 등록합니다.
-
-전환 시에는 먼저 다음처럼 두 Redis를 병행 운영합니다.
-
-```hcl
-redis_backend      = "vm"
-provision_redis_vm = true
-retain_memorystore = true
-```
-
-IAP를 통한 VM 내부 검증에서 Docker 컨테이너 실행, TLS 인증서 검증, AUTH `PING`이 성공하고 애플리케이션 E2E를 통과한 후에만 별도 승인으로 `retain_memorystore = false`를 적용합니다.
-
-VM 방식은 관리형 서비스보다 저렴할 수 있지만 OS/Redis 보안 업데이트, 디스크 스냅샷, 인증서 교체, 장애 복구가 운영자 책임입니다. 현재 구성은 단일 노드이고 AOF가 VM 부팅 디스크에 있으므로 VM 재부팅에는 유지되지만 VM 재생성에는 보존되지 않습니다. Redis를 영속 데이터의 원본으로 사용하지 말고, 운영 전 별도 데이터 디스크 또는 스냅샷 복구 절차를 검증합니다.
 
 Firebase JSON은 파일로 등록한 후 원본 파일의 로컬 보관 정책을 확인합니다.
 
@@ -316,10 +302,8 @@ expand/contract 방식으로 작성해야 합니다. migration 자체가 실패�
 - [ ] Artifact Registry 취약점 검사 결과 검토
 - [ ] secret version과 runtime IAM 최소 권한 확인
 - [ ] Admin direct IAP 활성화, 운영자 member와 비ADMIN 접근 거부 확인
-- [ ] Admin runtime service account에 DB·Redis·Secret 권한이 없는지 확인
+- [ ] Admin runtime service account에 DB·Secret 권한이 없는지 확인
 - [ ] Cloud SQL HA, backup, PITR, deletion protection 확인
-- [ ] Redis VM 외부 IP 없음, TLS/AUTH, private network와 IAP 접근만 허용 확인
-- [ ] Redis AOF, 디스크 스냅샷, 인증서 교체와 VM 재생성 복구 훈련 확인
 - [ ] 관리형 인증서 `ACTIVE`, `run.app` 직접 접근 차단 확인
 - [ ] Cloud Armor와 애플리케이션 rate limit 동시 검증
 - [ ] 5xx 알림, 예산 알림, 로그 민감정보 마스킹 확인
@@ -337,18 +321,12 @@ expand/contract 방식으로 작성해야 합니다. migration 자체가 실패�
   Cloud Run 설정을 gcloud로 직접 바꾸면 다음 apply에서 되돌아가므로 같은 값을 tfvars에도 반영합니다.
 - 실제 tfvars는 Git에 올리지 않습니다. apply 전에는 `terraform plan -detailed-exitcode`로 예상 밖 변경이 없는지 먼저 확인합니다.
 
-## worker를 Redis VM에서 실행 (`worker_on_vm`)
+## worker 실행 (Cloud Scheduler tick)
 
-`worker_on_vm = true`이면 Cloud Run worker 대신 Redis VM(`e2-small` 권장)에서 worker 컨테이너를 실행합니다.
+worker는 상시 인스턴스 없이 Cloud Run(최소 0개, 최대 1개, 요청 처리 중에만 CPU 과금)으로 실행합니다.
 
-- cloud-init이 `mypasture-worker-watch` systemd 서비스를 만들고, metadata `worker-image`·`worker-env`·`worker-secrets`가 바뀌면 Secret Manager 값을 받아 컨테이너를 다시 띄웁니다. 비밀값은 VM의 `/run`(tmpfs)에만 root 권한으로 둡니다.
-- readiness가 통과하면 guest attribute `mypasture/worker`에 `UP <image>`를 기록합니다. 실패하면 `FAILED <image>`입니다.
-- `worker-image`는 배포 워크플로가 관리하므로 Terraform은 최초 생성 뒤 값을 바꾸지 않습니다. 처음 켤 때는 apply 전에 현재 이미지를 넣습니다.
-  `gcloud compute instances add-metadata <vm> --zone <zone> --metadata worker-image=<image>`
-- VM에는 외부 IP가 없어 OpenAI·SMTP·Apple처럼 Google 밖의 서비스에 접속하려면 Cloud NAT가 필요합니다. Google API는 비공개 Google 액세스를 사용하므로 NAT가 필요 없습니다.
-- staging은 `worker_nat_enabled = false`로 NAT를 만들지 않습니다. 2026-12-03부터 12-08까지 NAT 연결이 0건이었고 월 약 6,500원이 들었습니다.
-  worker에서 AI 해설·임베딩·말씀 초안 생성, 장애 메일 또는 Apple 결제 검증을 켜기 전에 `environments/staging/main.tf`의 값을 `true`로 바꿔 먼저 적용합니다.
-- Firebase 인증 파일 마운트는 아직 지원하지 않습니다.
-- 배포 계정은 이 VM의 metadata 갱신과 guest attribute 조회만 할 수 있는 custom role을 받습니다.
-- GitHub Environment 변수 `GCP_WORKER_VM`(VM 이름), `GCP_WORKER_VM_ZONE`을 설정하면 배포 워크플로가 VM으로 worker를 배포하고, 비어 있으면 Cloud Run worker를 갱신합니다.
-- 상태 확인: `gcloud compute instances get-guest-attributes <vm> --zone <zone> --query-path=mypasture/worker`, 로그는 Cloud Logging의 `gcplogs` 컨테이너 로그입니다.
+- Cloud Scheduler job `mypasture-<environment>-worker-tick`이 매분 `POST /internal/worker/tick`을 OIDC로 호출합니다. worker는 내부 ingress이고 `mypasture-<environment>-worker-tick` 서비스 계정만 `roles/run.invoker`를 받습니다.
+- tick은 그 분의 cron에 해당하는 작업만 실행합니다. 작업 목록과 cron은 `src/main/kotlin/com/example/mypasture/worker/WorkerSchedule.kt`에 있습니다. 5~30초 polling 작업은 1분 주기로 실행됩니다.
+- Scheduler가 한 분을 놓치면 그 분에만 실행되는 작업(18시 말씀 생성 예약, 03시 정리)은 그날 건너뜁니다. 오늘의 말씀은 API 조회 시에도 게시됩니다.
+- worker는 VPC `PRIVATE_RANGES_ONLY` egress라 OpenAI·SMTP·Apple 같은 외부 호출에 NAT가 필요 없습니다.
+- 상태 확인: `gcloud scheduler jobs describe mypasture-staging-worker-tick --location=asia-northeast3`, 실행 결과는 worker 요청 로그의 `/internal/worker/tick` 응답(`ran`, `failed`)입니다.

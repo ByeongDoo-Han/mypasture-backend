@@ -15,7 +15,7 @@ flowchart LR
     UseCase --> StreamPort["AiStreamingCompletionPort"]
     UseCase --> UsagePort["AiUsagePort"]
 
-    CachePort --> Redis["RedisAiCacheAdapter"]
+    CachePort --> Cache["NoopAiCacheAdapter\n(캐시 없음)"]
     RetrievalPort --> Retriever["JdbcBibleRetrievalAdapter"]
     Retriever --> Vector[("pgvector embedding")]
     Retriever --> Verses[("Bible verse 원문")]
@@ -37,6 +37,6 @@ flowchart LR
 
 ## 의존 방향
 
-Application 컴포넌트는 Redis, JDBC, OpenAI SDK에 직접 의존하지 않고 port를 사용합니다. Infrastructure adapter 교체가 정책 흐름을 바꾸지 않도록 하기 위한 구조입니다.
+Application 컴포넌트는 JDBC, OpenAI SDK에 직접 의존하지 않고 port를 사용합니다. Infrastructure adapter 교체가 정책 흐름을 바꾸지 않도록 하기 위한 구조입니다.
 
 [아키텍처 인덱스로 돌아가기](../README.md)

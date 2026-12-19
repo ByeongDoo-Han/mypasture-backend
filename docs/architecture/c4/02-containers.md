@@ -9,13 +9,12 @@ flowchart TB
 
     subgraph Backend["My Pasture Backend"]
         API["API Service\nSpring Boot REST/SSE"]
-        Worker["Worker Service\nScheduler + outbox consumers"]
+        Worker["Worker Service\nCloud Scheduler tick + outbox consumers"]
         Migration["Migration Job\nFlyway + Bible import"]
         Backfill["Embedding Backfill Job\n멱등 vector 적재"]
     end
 
     PG[("Cloud SQL PostgreSQL\nJPA + pgvector")]
-    Redis[("Redis\ncache + rate limit + Pub/Sub")]
     Secrets["Secret Manager"]
     OpenAI["OpenAI API"]
     OAuth["OAuth Providers"]
@@ -25,11 +24,9 @@ flowchart TB
     Mobile -->|HTTPS JSON/SSE| API
     Admin -->|HTTPS Admin API| API
     API --> PG
-    API --> Redis
     API --> OpenAI
     API --> OAuth
     Worker --> PG
-    Worker --> Redis
     Worker --> OpenAI
     Worker --> FCM
     Worker --> SMTP
@@ -53,6 +50,5 @@ flowchart TB
 | Migration Job | schema migration과 성경 원문 적재 | 배포 전에 1회 실행 |
 | Embedding Job | 성경 embedding 비용 작업 | 사람의 승인으로만 실행 |
 | PostgreSQL | 영속 데이터와 vector 검색의 기준 | private IP, backup·PITR 필요 |
-| Redis | 휘발성 cache, 제한, fan-out | 유실 후 DB에서 복구 가능해야 함 |
 
 [아키텍처 인덱스로 돌아가기](../README.md)

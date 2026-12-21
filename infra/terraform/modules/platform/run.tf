@@ -1,10 +1,4 @@
 locals {
-  redis_host = var.redis_backend == "vm" ? google_compute_address.redis[0].address : google_redis_instance.main[0].host
-  redis_port = var.redis_backend == "vm" ? 6379 : google_redis_instance.main[0].port
-  redis_ca_secret_version = var.redis_backend == "vm" ? "latest" : tostring(
-    google_secret_manager_secret_version.redis_ca[0].version
-  )
-
   common_environment = merge(
     {
       SPRING_PROFILES_ACTIVE                = "prod,gcp"
@@ -13,10 +7,6 @@ locals {
       DATABASE_USERNAME                     = var.database_username
       DB_POOL_MAX_SIZE                      = tostring(var.database_pool_max_size)
       DB_POOL_MIN_IDLE                      = "2"
-      REDIS_HOST                            = local.redis_host
-      REDIS_PORT                            = tostring(local.redis_port)
-      REDIS_SSL_ENABLED                     = "true"
-      REDIS_CA_CERT_PATH                    = "file:/var/run/secrets/redis/server-ca.pem"
       APP_CORS_ALLOWED_ORIGINS              = var.cors_allowed_origins
       KOR1910_HTML_PATH                     = "/tmp/bible-import-disabled"
       BIBLE_IMPORT_ENABLED                  = "false"
@@ -48,7 +38,6 @@ locals {
       KAKAO_APP_IDS                         = var.kakao_app_ids
       AI_EMBEDDING_BACKFILL_ENABLED         = "false"
     },
-    var.redis_auth_enabled ? {} : { REDIS_PASSWORD = "" },
     local.smtp_enabled ? {} : {
       SMTP_USERNAME = ""
       SMTP_PASSWORD = ""
@@ -169,11 +158,6 @@ resource "google_cloud_run_v2_service" "api" {
         }
       }
 
-      volume_mounts {
-        name       = "redis-ca-certificate"
-        mount_path = "/var/run/secrets/redis"
-      }
-
       dynamic "env" {
         for_each = local.api_secret_env
         content {
@@ -224,16 +208,6 @@ resource "google_cloud_run_v2_service" "api" {
     }
 
 
-    volumes {
-      name = "redis-ca-certificate"
-      secret {
-        secret = google_secret_manager_secret.runtime["redis-ca-certificate"].secret_id
-        items {
-          version = local.redis_ca_secret_version
-          path    = "server-ca.pem"
-        }
-      }
-    }
   }
 
   depends_on = [
@@ -257,7 +231,7 @@ resource "google_cloud_run_v2_service_iam_member" "public_api" {
 }
 
 resource "google_cloud_run_v2_service" "worker" {
-  count = var.deploy_runtime && var.deploy_services && var.worker_enabled && !var.worker_on_vm ? 1 : 0
+  count = var.deploy_runtime && var.deploy_services && var.worker_enabled ? 1 : 0
 
   project             = var.project_id
   name                = "${local.resource_prefix}-worker"
@@ -267,11 +241,12 @@ resource "google_cloud_run_v2_service" "worker" {
 
   template {
     service_account                  = google_service_account.runtime.email
-    timeout                          = "300s"
+    timeout                          = "600s"
     max_instance_request_concurrency = 1
 
     scaling {
-      min_instance_count = 1
+      # Cloud Scheduler가 매분 깨우므로 상시 인스턴스를 두지 않습니다.
+      min_instance_count = 0
       max_instance_count = 1
     }
 
@@ -291,7 +266,7 @@ resource "google_cloud_run_v2_service" "worker" {
           cpu    = "1"
           memory = "1Gi"
         }
-        cpu_idle          = false
+        cpu_idle          = true
         startup_cpu_boost = true
       }
 
@@ -324,11 +299,6 @@ resource "google_cloud_run_v2_service" "worker" {
         }
       }
 
-      volume_mounts {
-        name       = "redis-ca-certificate"
-        mount_path = "/var/run/secrets/redis"
-      }
-
       startup_probe {
         initial_delay_seconds = 5
         timeout_seconds       = 3
@@ -352,17 +322,6 @@ resource "google_cloud_run_v2_service" "worker" {
       }
     }
 
-
-    volumes {
-      name = "redis-ca-certificate"
-      secret {
-        secret = google_secret_manager_secret.runtime["redis-ca-certificate"].secret_id
-        items {
-          version = local.redis_ca_secret_version
-          path    = "server-ca.pem"
-        }
-      }
-    }
 
     dynamic "volumes" {
       for_each = var.firebase_enabled ? [1] : []
@@ -442,23 +401,9 @@ resource "google_cloud_run_v2_job" "migration" {
           }
         }
 
-        volume_mounts {
-          name       = "redis-ca-certificate"
-          mount_path = "/var/run/secrets/redis"
-        }
       }
 
 
-      volumes {
-        name = "redis-ca-certificate"
-        secret {
-          secret = google_secret_manager_secret.runtime["redis-ca-certificate"].secret_id
-          items {
-            version = local.redis_ca_secret_version
-            path    = "server-ca.pem"
-          }
-        }
-      }
     }
   }
 
@@ -525,22 +470,8 @@ resource "google_cloud_run_v2_job" "embedding_backfill" {
           }
         }
 
-        volume_mounts {
-          name       = "redis-ca-certificate"
-          mount_path = "/var/run/secrets/redis"
-        }
       }
 
-      volumes {
-        name = "redis-ca-certificate"
-        secret {
-          secret = google_secret_manager_secret.runtime["redis-ca-certificate"].secret_id
-          items {
-            version = local.redis_ca_secret_version
-            path    = "server-ca.pem"
-          }
-        }
-      }
     }
   }
 

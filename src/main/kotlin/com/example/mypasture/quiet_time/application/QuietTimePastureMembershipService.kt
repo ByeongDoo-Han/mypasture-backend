@@ -18,7 +18,6 @@ import java.time.Duration
 import java.time.Instant
 import java.util.HexFormat
 import java.util.UUID
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -174,7 +173,6 @@ class QuietTimePastureMembershipService(
     }
 
     /** 만료된 신청의 본명을 일 분 간격으로 제거합니다. */
-    @Scheduled(fixedDelay = 60_000)
     @Transactional
     fun expirePendingNames() {
         val now = Instant.now(clock)

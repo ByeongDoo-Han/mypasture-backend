@@ -5,7 +5,6 @@ import com.example.mypasture.billing.domain.BillingVerificationPhase
 import org.springframework.stereotype.Service
 import org.springframework.stereotype.Component
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.scheduling.annotation.Scheduled
 import org.slf4j.LoggerFactory
 
 /** DB 커밋과 스토어 승인 사이의 장애도 재시도로 복구하며 토큰 원문을 로그에 남기지 않습니다. */
@@ -43,5 +42,5 @@ class BillingVerificationWorker(private val service: BillingVerificationService,
 @Component
 @ConditionalOnProperty(prefix = "app.worker", name = ["enabled"], havingValue = "true")
 class BillingVerificationSchedule(private val worker: BillingVerificationWorker) {
-    @Scheduled(fixedDelayString = "\${app.billing.poll-delay-ms:5000}") fun run() = worker.drain()
+    fun run() = worker.drain()
 }

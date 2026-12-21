@@ -1,7 +1,6 @@
 package com.example.mypasture.auth.infrastructure
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -15,7 +14,6 @@ class AuthTokenCleanupJob(
     private val socialLoginChallengeRepository: SocialLoginChallengeRepository,
     private val emailSignupVerificationRepository: EmailSignupVerificationRepository,
 ) {
-    @Scheduled(fixedDelayString = "\${app.auth.token-cleanup-delay-ms:3600000}")
     @Transactional
     fun cleanup() {
         val now = Instant.now()

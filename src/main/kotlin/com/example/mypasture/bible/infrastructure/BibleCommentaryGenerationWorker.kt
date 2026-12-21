@@ -11,7 +11,6 @@ import com.example.mypasture.ai.domain.AiUseCase
 import kotlinx.coroutines.CancellationException
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.data.domain.PageRequest
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.transaction.support.TransactionTemplate
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +33,6 @@ class BibleCommentaryGenerationWorker(
     private val transactionTemplate: TransactionTemplate,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    @Scheduled(fixedDelayString = "\${app.ai.commentary-poll-delay-ms:5000}")
     suspend fun processNext() = withContext(Dispatchers.IO) {
         val jobId = claimNextJob() ?: return@withContext
         try {

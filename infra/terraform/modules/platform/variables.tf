@@ -4,7 +4,7 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "Region shared by Cloud Run, Cloud SQL, and Memorystore."
+  description = "Region shared by Cloud Run, Cloud SQL, and Cloud Scheduler."
   type        = string
   default     = "asia-northeast3"
 }
@@ -160,98 +160,6 @@ variable "database_deletion_protection" {
   description = "Protect the Cloud SQL instance from accidental deletion."
   type        = bool
   default     = true
-}
-
-variable "redis_tier" {
-  description = "BASIC for staging or STANDARD_HA for production."
-  type        = string
-}
-
-variable "redis_backend" {
-  description = "Redis runtime backend. Use vm for a private Docker host or memorystore during migration."
-  type        = string
-  default     = "vm"
-
-  validation {
-    condition     = contains(["vm", "memorystore"], var.redis_backend)
-    error_message = "redis_backend must be vm or memorystore."
-  }
-}
-
-variable "provision_redis_vm" {
-  description = "Create the Redis VM alongside Memorystore for a verified migration."
-  type        = bool
-  default     = false
-}
-
-variable "retain_memorystore" {
-  description = "Temporarily retain Memorystore after the active backend switches to the VM."
-  type        = bool
-  default     = false
-}
-
-variable "redis_memory_size_gb" {
-  description = "Memorystore capacity in GiB."
-  type        = number
-  default     = 1
-}
-
-variable "redis_auth_enabled" {
-  description = "Enable Redis AUTH. The generated value must be copied to Secret Manager outside Terraform."
-  type        = bool
-  default     = true
-}
-
-variable "redis_zone" {
-  description = "Compute Engine zone for the Redis VM."
-  type        = string
-  default     = "asia-northeast3-a"
-}
-
-variable "redis_machine_type" {
-  description = "Compute Engine machine type for the Redis VM."
-  type        = string
-  default     = "e2-small"
-}
-
-variable "redis_maxmemory_mb" {
-  description = "Redis data memory limit in MiB. Leave headroom for the OS, Docker, TLS, and AOF rewrites."
-  type        = number
-  default     = 1024
-
-  validation {
-    condition     = var.redis_maxmemory_mb >= 64 && floor(var.redis_maxmemory_mb) == var.redis_maxmemory_mb
-    error_message = "redis_maxmemory_mb must be an integer of at least 64 MiB."
-  }
-}
-
-variable "redis_maxclients" {
-  description = "Maximum simultaneous Redis clients. Bound this to protect small VM memory."
-  type        = number
-  default     = 10000
-
-  validation {
-    condition     = var.redis_maxclients >= 100 && var.redis_maxclients <= 10000 && floor(var.redis_maxclients) == var.redis_maxclients
-    error_message = "redis_maxclients must be an integer between 100 and 10000."
-  }
-}
-
-variable "redis_internal_ip" {
-  description = "Reserved private IPv4 address for the Redis VM."
-  type        = string
-  default     = "10.42.0.10"
-}
-
-variable "redis_container_image" {
-  description = "Redis image pulled by Container-Optimized OS. Pin a digest for production."
-  type        = string
-  default     = "mirror.gcr.io/library/redis@sha256:ccd6aa8d45ff3f033d6fa15b8cc1a50579f65c89f38cf9bb607a954c4f2128ed"
-}
-
-variable "redis_boot_disk_size_gb" {
-  description = "Redis VM boot disk size. AOF data is stored on the stateful partition."
-  type        = number
-  default     = 20
 }
 
 variable "api_min_instances" {
@@ -447,12 +355,6 @@ variable "database_max_connections" {
   default     = null
 }
 
-variable "worker_nat_enabled" {
-  description = "Create Cloud NAT for the worker VM. Required when the worker calls non-Google hosts: OpenAI commentary, embedding or draft generation, incident email, or Apple purchase verification."
-  type        = bool
-  default     = true
-}
-
 variable "database_pool_max_size" {
   description = "Maximum DB connections per API instance, worker and job. The total must stay below max_connections."
   type        = number
@@ -476,29 +378,6 @@ variable "api_extra_secret_environment" {
   default     = {}
 }
 
-
-variable "worker_on_vm" {
-  description = "Run the background worker as a container on the Redis VM instead of an always-on Cloud Run service."
-  type        = bool
-  default     = false
-
-  validation {
-    condition     = !var.worker_on_vm || !var.firebase_enabled
-    error_message = "worker_on_vm does not mount the Firebase credentials file yet; keep firebase_enabled false or extend worker_vm.tf."
-  }
-}
-
-variable "worker_vm_memory_mb" {
-  description = "Memory limit for the worker container on the Redis VM. Leave room for Redis maxmemory and the OS."
-  type        = number
-  default     = 1000
-}
-
-variable "deploy_service_account_email" {
-  description = "GitHub deploy service account that may update the worker VM image metadata."
-  type        = string
-  default     = ""
-}
 
 variable "edge_proxy_enabled" {
   description = "Serve the API through the Cloudflare Worker edge proxy: public run.app ingress plus the shared origin secret."

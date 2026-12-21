@@ -1,6 +1,5 @@
 locals {
-  resource_prefix     = "mypasture-${var.environment}"
-  memorystore_enabled = var.redis_backend == "memorystore" || var.retain_memorystore
+  resource_prefix = "mypasture-${var.environment}"
   smtp_enabled = contains([
     var.email_verification_delivery,
     var.password_reset_delivery,
@@ -13,6 +12,7 @@ locals {
       "billingbudgets.googleapis.com",
       "cloudbuild.googleapis.com",
       "cloudresourcemanager.googleapis.com",
+      "cloudscheduler.googleapis.com",
       "compute.googleapis.com",
       "iam.googleapis.com",
       "iap.googleapis.com",
@@ -23,7 +23,6 @@ locals {
       "servicenetworking.googleapis.com",
       "sqladmin.googleapis.com",
     ]),
-    local.memorystore_enabled ? toset(["redis.googleapis.com"]) : toset([]),
   )
 }
 
@@ -125,7 +124,7 @@ resource "google_service_account" "admin" {
   project      = var.project_id
   account_id   = "${local.resource_prefix}-admin"
   display_name = "My Pasture ${var.environment} admin runtime"
-  description  = "Runs the admin BFF without direct database or Redis permissions"
+  description  = "Runs the admin BFF without direct database permissions"
 
   depends_on = [google_project_service.required]
 }

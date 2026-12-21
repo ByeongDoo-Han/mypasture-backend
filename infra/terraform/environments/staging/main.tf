@@ -7,11 +7,8 @@ module "platform" {
   container_image                    = var.container_image
   api_extra_environment              = var.api_extra_environment
   api_extra_secret_environment       = var.api_extra_secret_environment
-  worker_on_vm                       = var.worker_on_vm
-  worker_nat_enabled                 = false
   edge_proxy_enabled                 = var.edge_proxy_enabled
   edge_origin_enforced               = var.edge_origin_enforced
-  deploy_service_account_email       = var.deploy_service_account_email
   admin_enabled                      = var.admin_enabled
   admin_container_image              = var.admin_container_image
   admin_api_base_url                 = var.admin_api_base_url
@@ -28,15 +25,6 @@ module "platform" {
   database_edition                   = "ENTERPRISE"
   database_availability_type         = "ZONAL"
   database_deletion_protection       = false
-  redis_backend                      = var.redis_backend
-  provision_redis_vm                 = var.provision_redis_vm
-  retain_memorystore                 = var.retain_memorystore
-  redis_machine_type                 = var.redis_machine_type
-  redis_maxmemory_mb                 = var.redis_maxmemory_mb
-  redis_maxclients                   = var.redis_maxclients
-  redis_container_image              = "mirror.gcr.io/library/redis:7.2-alpine"
-  redis_tier                         = "BASIC"
-  redis_memory_size_gb               = 1
   api_min_instances                  = 0
   api_max_instances                  = 3
   cors_allowed_origins               = var.cors_allowed_origins

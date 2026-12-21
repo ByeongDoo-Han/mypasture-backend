@@ -55,29 +55,6 @@ variable "deploy_services" {
   default     = false
 }
 
-variable "redis_backend" {
-  description = "Redis backend selected for production."
-  type        = string
-  default     = "vm"
-
-  validation {
-    condition     = contains(["vm", "memorystore"], var.redis_backend)
-    error_message = "redis_backend must be vm or memorystore."
-  }
-}
-
-variable "provision_redis_vm" {
-  description = "Create the Redis VM before switching the active backend."
-  type        = bool
-  default     = false
-}
-
-variable "retain_memorystore" {
-  description = "Retain Memorystore until the VM backend passes migration checks."
-  type        = bool
-  default     = false
-}
-
 variable "cors_allowed_origins" {
   description = "Exact production browser origins."
   type        = string

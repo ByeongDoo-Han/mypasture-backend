@@ -12,7 +12,6 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import jakarta.transaction.Transactional
 import org.springframework.data.jpa.repository.JpaRepository
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Repository
 import java.nio.ByteBuffer
@@ -143,7 +142,6 @@ class JpaAiConversationAdapter(
 /** 만료된 암호화 대화 문맥을 주기적으로 제거해 개인정보 보관 기간을 제한합니다. */
 @Component
 class AiConversationCleanupJob(private val repository: AiConversationRepository) {
-    @Scheduled(cron = "0 20 3 * * *")
     @Transactional
     fun deleteExpiredConversations() {
         repository.deleteAllByExpiresAtBefore(Instant.now())

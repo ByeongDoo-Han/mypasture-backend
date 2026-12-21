@@ -12,7 +12,7 @@ My Pasture는 성경 읽기를 중심으로 AI 목자, 오늘의 말씀, QT 모�
 1. 존재하지 않는 성경 구절을 AI가 근거로 제시하지 않도록 서버 RAG와 인용 검증을 강제합니다.
 2. 일반 성경 읽기는 공개 API로 제공하고, 개인화 기능은 인증된 사용자에게 제공합니다.
 3. API 요청 처리와 예약·외부 발송 작업을 분리해 사용자 요청의 지연과 장애 전파를 줄입니다.
-4. 수만 명 규모에서 수평 확장할 수 있도록 상태를 PostgreSQL과 Redis에 외부화합니다.
+4. 수만 명 규모에서 수평 확장할 수 있도록 상태를 PostgreSQL에 외부화합니다.
 5. 운영 변경은 Terraform과 검증된 불변 컨테이너 이미지로 재현할 수 있어야 합니다.
 
 주요 이해관계자는 일반 성도, 목장 리더, 운영 관리자, 개발·운영 담당자입니다.
@@ -23,7 +23,7 @@ My Pasture는 성경 읽기를 중심으로 AI 목자, 오늘의 말씀, QT 모�
 | --- | --- |
 | 기술 | Kotlin, Spring Boot 3, Spring Security, JPA/QueryDSL, Flyway |
 | 데이터 | PostgreSQL이 영속 데이터의 기준이며 벡터 검색은 pgvector 사용 |
-| 캐시·실시간 | Redis는 캐시, rate limit, Pub/Sub 용도이며 영속 기준 데이터로 사용하지 않음 |
+| 캐시·실시간 | Redis를 사용하지 않음. rate limit은 PostgreSQL, QT 답변은 작성 후 조회 방식 |
 | AI | 입력 최대 300자, RAG 선행, 출력 제한, 토큰·비용 기록, timeout/retry 적용 |
 | 인증 | Stateless JWT, Google·Apple·Kakao 토큰 서버 검증 |
 | 배포 | GCP, Docker, Terraform, GitHub Actions OIDC, `linux/amd64` 이미지 |
@@ -46,10 +46,10 @@ My Pasture는 성경 읽기를 중심으로 AI 목자, 오늘의 말씀, QT 모�
 | 품질 목표 | 전략 |
 | --- | --- |
 | AI 신뢰성 | 질문 의도 분석 → pgvector 검색 → 원문 재검증 → 답변 생성 → citation 검증 |
-| 보안 | JWT 필터, 역할 기반 접근 제어, CORS allowlist, Redis 원자 rate limit |
+| 보안 | JWT 필터, 역할 기반 접근 제어, CORS allowlist, PostgreSQL 행 잠금 rate limit |
 | 가용성 | Stateless API, 별도 Worker, Cloud Run 자동 확장, 외부 상태 저장 |
 | 데이터 일관성 | PostgreSQL transaction, unique constraint, Flyway, outbox 기반 전달 |
-| 비용 통제 | RAG Top-K, Redis cache, 일일 quota, token/cost 기록, 별도 유료 backfill job |
+| 비용 통제 | RAG Top-K, 일일 quota, token/cost 기록, 별도 유료 backfill job |
 | 배포 안정성 | CI 성공 후 staging 자동배포, migration 선행, digest 배포, 이미지 rollback |
 
 ## 5. 빌딩 블록 관점
@@ -81,7 +81,7 @@ sequenceDiagram
     actor User
     participant API as AiController
     participant UC as AskBibleAssistantUseCase
-    participant Cache as Redis Cache
+    participant Cache as AI Cache (no-op)
     participant RAG as Bible Retriever
     participant DB as PostgreSQL/pgvector
     participant LLM as OpenAI
@@ -110,25 +110,7 @@ sequenceDiagram
 
 ### QT 답변 실시간 공유
 
-```mermaid
-sequenceDiagram
-    actor Member
-    participant API
-    participant DB as PostgreSQL
-    participant Redis as Redis Pub/Sub
-    participant SSE as API instances
-    actor Peers as Other members
-
-    Member->>API: 질문 답변 저장
-    API->>DB: 권한 확인 + upsert transaction
-    DB-->>API: committed answer
-    API->>Redis: answer changed event
-    Redis-->>SSE: 모든 인스턴스 fan-out
-    SSE-->>Peers: SSE event
-    Peers->>API: 재연결 시 snapshot 조회
-```
-
-Redis 이벤트는 알림 수단이며 최종 답변은 PostgreSQL snapshot으로 복구합니다.
+QT 답변은 작성 후 PostgreSQL에 저장하고, 다른 참여자는 목록을 다시 조회해 확인합니다.
 
 ### 배포
 
@@ -137,11 +119,11 @@ Redis 이벤트는 알림 수단이며 최종 답변은 PostgreSQL snapshot으�
 ## 7. 배포 관점
 
 - API: 외부 REST/SSE 요청을 처리하는 Cloud Run Service
-- Worker: 예약 생성, outbox·FCM·email, 해설 작업을 처리하는 Cloud Run Service
+- Worker: 예약 생성, outbox·FCM·email, 해설 작업을 Cloud Scheduler tick으로 처리하는 Cloud Run Service(최소 0개)
 - Migration: Flyway와 성경 원문 적재를 실행하는 Cloud Run Job
 - Embedding Backfill: 비용이 발생하는 임베딩 적재 전용 Cloud Run Job
 - PostgreSQL: private IP Cloud SQL + pgvector
-- Redis: TLS·인증을 사용하는 별도 Compute Engine VM 또는 환경별 Memorystore 선택지
+- Cloud Scheduler: 매분 worker tick 호출
 - Secret Manager: JWT, DB, OAuth, OpenAI, SMTP, Firebase secret 전달
 
 Nginx는 로컬·단일 VM Docker Compose 경로에서 사용할 수 있지만 GCP Cloud Run의 기준 진입점은 아닙니다.
@@ -184,8 +166,7 @@ Nginx는 로컬·단일 VM Docker Compose 경로에서 사용할 수 있지만 G
 | Q-02 | `main`에 검증된 변경이 병합됨 | CI 성공 이벤트만 staging 자동배포 시작 |
 | Q-03 | 새 API 이미지의 readiness 실패 | 이전 API·Worker·Job 이미지로 복구 시도 |
 | Q-04 | 같은 알림 작업이 재실행됨 | 영속 상태와 idempotency로 중복 영향을 제한 |
-| Q-05 | API 인스턴스가 여러 개로 증가함 | JWT, DB, Redis 외 로컬 사용자 상태 없이 동작 |
-| Q-06 | Redis Pub/Sub 연결이 끊김 | REST snapshot으로 QT 답변 상태 복구 |
+| Q-05 | API 인스턴스가 여러 개로 증가함 | JWT, DB 외 로컬 사용자 상태 없이 동작 |
 | Q-07 | 무료 사용자가 AI 한도를 초과함 | OpenAI 호출 전에 요청 거부 |
 
 필수 검증은 `./gradlew test`, Terraform `fmt/validate`, 컨테이너 빌드와 배포 후 readiness·성경 66권 smoke test입니다.

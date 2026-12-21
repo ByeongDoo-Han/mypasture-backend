@@ -6,7 +6,6 @@ import com.example.mypasture.prayer.domain.PrayerNotificationEntity
 import com.example.mypasture.prayer.infrastructure.PrayerProfileRepository
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.data.domain.PageRequest
-import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -86,7 +85,6 @@ class PrayerNotificationDispatchService(
 @Component
 @ConditionalOnProperty(prefix = "app.worker", name = ["enabled"], havingValue = "true")
 class PrayerNotificationDispatchJob(private val service: PrayerNotificationDispatchService) {
-    @Scheduled(cron = "0 */15 * * * *")
     suspend fun dispatch() {
         service.reserveSundayReminders()
         repeat(10) {

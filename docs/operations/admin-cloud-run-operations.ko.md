@@ -2,7 +2,7 @@
 
 ## 책임 경계
 
-`mypasture-<environment>-admin`은 Next.js 화면과 BFF만 실행합니다. 관리자 데이터 처리는 HTTPS Spring API를 통해서만 수행하며 Admin runtime service account에는 Cloud SQL, Redis, Secret Manager 접근 권한을 부여하지 않습니다.
+`mypasture-<environment>-admin`은 Next.js 화면과 BFF만 실행합니다. 관리자 데이터 처리는 HTTPS Spring API를 통해서만 수행하며 Admin runtime service account에는 Cloud SQL, Secret Manager 접근 권한을 부여하지 않습니다.
 
 Cloud Run direct IAP가 운영자 Google 계정을 1차로 제한하고, 백엔드 `ADMIN` 역할 검사가 2차 권한 검사를 담당합니다. Admin 서비스에는 `allUsers` Cloud Run Invoker를 부여하지 않습니다.
 
@@ -54,9 +54,9 @@ terraform output admin_github_environment_variables
 - [ ] `admin_container_image`가 tag가 아닌 검증된 digest인지 확인
 - [ ] `admin_api_base_url`이 HTTPS 운영 주소인지 확인
 - [ ] staging에서 IAP 로그인과 백엔드 ADMIN 권한을 모두 검증
-- [ ] Terraform plan에 API, Cloud SQL, Redis 교체가 없는지 확인
+- [ ] Terraform plan에 API, Cloud SQL 교체가 없는지 확인
 - [ ] production GitHub Environment required reviewer 확인
-- [ ] Admin runtime service account에 DB·Redis·Secret 권한이 없는지 확인
+- [ ] Admin runtime service account에 DB·Secret 권한이 없는지 확인
 - [ ] 비인가 계정과 비ADMIN 계정의 접근 거부 확인
 
 기존 인프라에 unrelated drift가 있으면 Admin 변경과 함께 적용하지 않습니다. Admin 리소스만 별도 승인해 적용하더라도 최종적으로 전체 plan이 의도한 상태인지 다시 확인합니다.

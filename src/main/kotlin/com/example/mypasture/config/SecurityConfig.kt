@@ -57,7 +57,7 @@ class SecurityConfig {
     fun securityFilterChain(
         http: HttpSecurity,
         jwtAuthenticationFilter: JwtAuthenticationFilter,
-        redisRequestRateLimitFilter: RedisRequestRateLimitFilter,
+        requestRateLimitFilter: RequestRateLimitFilter,
         restAuthenticationEntryPoint: RestAuthenticationEntryPoint,
         restAccessDeniedHandler: RestAccessDeniedHandler,
         corsConfigurationSource: CorsConfigurationSource,
@@ -89,6 +89,8 @@ class SecurityConfig {
                 it.requestMatchers(
                     "/actuator/health/**",
                 ).permitAll()
+                // worker 역할에만 있는 Cloud Scheduler tick입니다. Cloud Run IAM과 내부 ingress가 호출자를 제한합니다.
+                it.requestMatchers(HttpMethod.POST, "/internal/worker/tick").permitAll()
                 it.requestMatchers(
                     "/v3/api-docs",
                     "/v3/api-docs.yaml",
@@ -125,6 +127,6 @@ class SecurityConfig {
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
-            .addFilterAfter(redisRequestRateLimitFilter, JwtAuthenticationFilter::class.java)
+            .addFilterAfter(requestRateLimitFilter, JwtAuthenticationFilter::class.java)
             .build()
 }

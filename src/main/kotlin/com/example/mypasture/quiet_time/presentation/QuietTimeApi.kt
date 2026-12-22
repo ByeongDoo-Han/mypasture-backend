@@ -73,6 +73,13 @@ interface QuietTimeApi {
         @Valid @RequestBody request: ChangeQuietTimePassageRequest,
     ): QuietTimeSessionResponse
 
+    @Operation(summary = "내 QT 모임 목록", description = "내가 만들었거나 참여한 QT 모임을 최근 순으로 조회합니다. 모임마다 내 역할, 참여 인원, 전체 답변 수, 내 답변 수를 함께 줍니다.")
+    @GetMapping("/sessions/mine")
+    fun mySessions(
+        @AuthenticationPrincipal principal: JwtPrincipal,
+        @Parameter(description = "반환할 최대 모임 수(1~50).") @RequestParam(defaultValue = "20") size: Int,
+    ): List<MyQuietTimeSessionResponse>
+
     @Operation(summary = "오프라인 코드로 모임 조회", description = "오프라인 참여 코드에 해당하는 QT 모임 정보를 조회합니다.")
     @GetMapping("/offline/{offlineCode}")
     fun offlineSession(@Parameter(description = "오프라인 QT 모임 참여 코드.") @PathVariable offlineCode: String): QuietTimeSessionResponse

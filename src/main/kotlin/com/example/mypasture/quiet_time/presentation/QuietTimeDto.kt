@@ -11,6 +11,7 @@ import com.example.mypasture.quiet_time.application.QuietTimeSessionQrView
 import com.example.mypasture.quiet_time.application.QuietTimePassageThemeView
 import com.example.mypasture.quiet_time.application.QuietTimeQuestionSet
 import com.example.mypasture.quiet_time.application.QuietTimeGenerationView
+import com.example.mypasture.quiet_time.application.MyQuietTimeSessionView
 import com.example.mypasture.quiet_time.domain.QuietTimeQuestionCategory
 import com.example.mypasture.quiet_time.domain.QuietTimeQuestionStyle
 import jakarta.validation.constraints.NotBlank
@@ -219,11 +220,7 @@ fun QuietTimePassageEntity.toResponse(): QuietTimePassageResponse =
     QuietTimePassageResponse(
         id = id,
         title = title,
-        reference = if (startChapter == endChapter) {
-            "$bookName $startChapter:$startVerse-$endVerse"
-        } else {
-            "$bookName $startChapter:$startVerse-$endChapter:$endVerse"
-        },
+        reference = reference(),
         bibleVersion = bibleVersion,
         bookCode = bookCode,
         bookName = bookName,
@@ -383,3 +380,45 @@ fun QuietTimeQuestionAnswerView.toResponse() =
         createdAt = createdAt,
         updatedAt = updatedAt,
     )
+
+fun QuietTimePassageEntity.reference(): String =
+    if (startChapter == endChapter) {
+        "$bookName $startChapter:$startVerse-$endVerse"
+    } else {
+        "$bookName $startChapter:$startVerse-$endChapter:$endVerse"
+    }
+
+/** 내 QT 모임 목록 한 줄 응답 DTO입니다. */
+data class MyQuietTimeSessionResponse(
+    val sessionId: UUID,
+    val offlineCode: String,
+    val title: String,
+    val scope: String,
+    val pastureName: String?,
+    val hostDisplayName: String,
+    val passageReference: String,
+    val meetingDate: LocalDate,
+    val meetingStartsAt: Instant,
+    val qrStatus: String,
+    val role: String,
+    val participantCount: Long,
+    val answerCount: Long,
+    val myAnswerCount: Long,
+)
+
+fun MyQuietTimeSessionView.toResponse() = MyQuietTimeSessionResponse(
+    sessionId = session.id,
+    offlineCode = offlineCode,
+    title = session.title,
+    scope = session.scope.name,
+    pastureName = session.pasture?.name,
+    hostDisplayName = session.managerDisplayName(),
+    passageReference = session.passage.reference(),
+    meetingDate = session.meetingDate,
+    meetingStartsAt = session.meetingStartsAt,
+    qrStatus = qrStatus.name,
+    role = role.name,
+    participantCount = participantCount,
+    answerCount = answerCount,
+    myAnswerCount = myAnswerCount,
+)

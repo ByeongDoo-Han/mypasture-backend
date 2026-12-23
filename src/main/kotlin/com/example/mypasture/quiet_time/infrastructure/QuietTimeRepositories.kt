@@ -95,6 +95,18 @@ interface QuietTimeSessionRepository : JpaRepository<QuietTimeSessionEntity, UUI
         pageable: Pageable,
     ): Page<QuietTimeSessionEntity>
 
+    @EntityGraph(attributePaths = ["pasture", "passage"])
+    @Query(
+        """
+        select session
+          from QuietTimeSessionEntity session
+          left join session.pasture pasture
+         where session.hostUserId = :userId or pasture.leaderUserId = :userId
+         order by session.meetingStartsAt desc
+        """,
+    )
+    fun findManagedBy(@Param("userId") userId: UUID, pageable: Pageable): List<QuietTimeSessionEntity>
+
     fun countByMeetingDateBetween(fromDate: LocalDate, toDate: LocalDate): Long
 
     fun countByMeetingDateBetweenAndStatus(
@@ -165,6 +177,19 @@ interface QuietTimeParticipantRepository : JpaRepository<QuietTimeParticipantEnt
 
     @Query(
         """
+        select session
+          from QuietTimeParticipantEntity participant
+          join participant.session session
+          left join fetch session.pasture
+          join fetch session.passage
+         where participant.userId = :userId
+         order by session.meetingStartsAt desc
+        """,
+    )
+    fun findSessionsJoinedBy(@Param("userId") userId: UUID, pageable: Pageable): List<QuietTimeSessionEntity>
+
+    @Query(
+        """
         select participant.session.id as sessionId, count(participant.id) as total
           from QuietTimeParticipantEntity participant
          where participant.session.id in :sessionIds
@@ -220,6 +245,20 @@ interface QuietTimeQuestionAnswerRepository : JpaRepository<QuietTimeQuestionAns
         """,
     )
     fun countGroupedBySessionIds(@Param("sessionIds") sessionIds: Collection<UUID>): List<QuietTimeSessionCountProjection>
+
+    @Query(
+        """
+        select answer.session.id as sessionId, count(answer.id) as total
+          from QuietTimeQuestionAnswerEntity answer
+         where answer.session.id in :sessionIds
+           and answer.userId = :userId
+         group by answer.session.id
+        """,
+    )
+    fun countMineGroupedBySessionIds(
+        @Param("sessionIds") sessionIds: Collection<UUID>,
+        @Param("userId") userId: UUID,
+    ): List<QuietTimeSessionCountProjection>
 
     @Query(
         """

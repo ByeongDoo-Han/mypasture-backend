@@ -2,6 +2,7 @@ package com.example.mypasture.quiet_time.presentation
 
 import com.example.mypasture.auth.infrastructure.JwtPrincipal
 import com.example.mypasture.quiet_time.application.QuietTimeService
+import com.example.mypasture.quiet_time.application.QuietTimeMySessionService
 import com.example.mypasture.quiet_time.application.QuietTimeReflectionService
 import com.example.mypasture.quiet_time.application.QuietTimeQuestionAnswerService
 import com.example.mypasture.quiet_time.application.QuietTimeQuestionSetService
@@ -23,6 +24,7 @@ class QuietTimeController(
     private val questionSetService: QuietTimeQuestionSetService,
     private val selectedPassageService: QuietTimeSelectedPassageService,
     private val sharedQuestionService: QuietTimeSharedQuestionService,
+    private val mySessionService: QuietTimeMySessionService,
 ) : QuietTimeApi {
     override fun recommendedPassages(
         theme: String?,
@@ -112,6 +114,9 @@ class QuietTimeController(
             focusThemeCode = request.focusThemeCode,
             questionStyle = request.questionStyle,
         ).toResponse()
+
+    override fun mySessions(principal: JwtPrincipal, size: Int): List<MyQuietTimeSessionResponse> =
+        mySessionService.list(principal.userId, size).map { it.toResponse() }
 
     override fun offlineSession(offlineCode: String): QuietTimeSessionResponse =
         quietTimeService.getOfflineSession(offlineCode).toResponse()
